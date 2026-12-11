@@ -83,6 +83,16 @@
                 </div>
             </div>
         </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-maroon"><i class="fa fa-archive"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Estimated stored cargo volume</span>
+                    <span class="info-box-number">{{ number_format($storedInventoryVolume, 2, ',', '.') }} m³</span>
+                    <span class="progress-description">Combined volume of stored PI items across all planets</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <style>
@@ -166,7 +176,7 @@
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored units</th><th>Stored inventory value</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored units</th><th>Stored volume</th><th>Stored inventory value</th></tr></thead>
                 <tbody>
                 @forelse($planetSummaries as $planet)
                     <tr>
@@ -185,10 +195,11 @@
                         </td>
                         <td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>
                         <td>{{ number_format($planet['inventory_quantity'], 0, ',', '.') }}</td>
+                        <td>{{ number_format($planet['inventory_volume'], 2, ',', '.') }} m³</td>
                         <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
                     </tr>
                 @empty
-                    <tr><td colspan="9">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                    <tr><td colspan="10">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -213,7 +224,7 @@
 
     <p class="text-muted">
         Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
-        Values use ESI average price, falling back to adjusted price. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
+        Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Values use ESI average price, falling back to adjusted price. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
         Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
     </p>
 </div>
