@@ -1,8 +1,8 @@
 <?php
 
-namespace EveScout\\SeatPi\\Services;
+namespace EveScout\SeatPi\Services;
 
-use Illuminate\\Support\\Facades\\Http;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class JanicePriceProvider
@@ -35,7 +35,7 @@ class JanicePriceProvider
                     'Content-Type' => 'text/plain',
                 ])
                 ->timeout(30)
-                ->withBody(implode("\\n", $batch), 'text/plain')
+                ->withBody(implode("\n", $batch), 'text/plain')
                 ->post(self::API_URL . '?market=' . $marketId);
 
             if (! $response->successful()) {
