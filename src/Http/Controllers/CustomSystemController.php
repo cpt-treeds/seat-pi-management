@@ -39,19 +39,33 @@ class CustomSystemController extends Controller
         ]);
 
         $systemData = null;
-        if (! empty($data['solar_system_id'])) {
-            try {
-                $systemData = $this->esi->solarSystem((int) $data['solar_system_id']);
-            } catch (Throwable $exception) {
-                return back()->withInput()->withErrors([
-                    'solar_system_id' => 'ESI kon dit zonnestelsel niet ophalen: ' . $exception->getMessage(),
-                ]);
+        $solarSystemId = null;
+
+        try {
+            if (! empty($data['solar_system_id'])) {
+                $solarSystemId = (int) $data['solar_system_id'];
+            } else {
+                $match = $this->esi->findSolarSystem($data['system_name']);
+
+                if ($match === null) {
+                    return back()->withInput()->withErrors([
+                        'system_name' => 'Dit zonnestelsel is niet gevonden in ESI. Controleer de naam of vul handmatig de Solar System ID in.',
+                    ]);
+                }
+
+                $solarSystemId = (int) $match['id'];
             }
+
+            $systemData = $this->esi->solarSystem($solarSystemId);
+        } catch (Throwable $exception) {
+            return back()->withInput()->withErrors([
+                'system_name' => 'ESI kon dit zonnestelsel niet ophalen: ' . $exception->getMessage(),
+            ]);
         }
 
         $systemId = DB::table('seat_pi_custom_systems')->insertGetId([
             'system_name' => $systemData['name'] ?? $data['system_name'],
-            'solar_system_id' => $data['solar_system_id'] ?? null,
+            'solar_system_id' => $solarSystemId,
             'region_name' => $data['region_name'] ?? null,
             'notes' => $data['notes'] ?? null,
             'created_at' => now(),
