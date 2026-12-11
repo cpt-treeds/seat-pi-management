@@ -62,8 +62,6 @@ class EsiPiClient
             }
 
             $client->setAuthentication($token);
-
-            // This refreshes expired credentials through SeAT's SSO client.
             $client->getValidAccessToken();
         }
 
@@ -100,7 +98,7 @@ class EsiPiClient
     {
         $body = $response->getBody();
 
-        if ($body instanceof \\stdClass) {
+        if ($body instanceof \stdClass) {
             $body = get_object_vars($body);
         }
 
@@ -117,7 +115,7 @@ class EsiPiClient
      */
     private function normalizeValue(mixed $value): mixed
     {
-        if ($value instanceof \\stdClass) {
+        if ($value instanceof \stdClass) {
             $value = get_object_vars($value);
         }
 
