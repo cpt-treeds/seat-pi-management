@@ -61,6 +61,7 @@ class DashboardController extends Controller
         $estimatedRemainingValue = 0.0;
         $estimatedDailyValue = 0.0;
         $storedInventoryValue = 0.0;
+        $storedInventoryQuantity = 0;
         $extractorCount = 0;
         $planetsNeedRestart = 0;
         $expiredExtractors = 0;
@@ -78,6 +79,7 @@ class DashboardController extends Controller
                 'remaining_value' => 0.0,
                 'daily_value' => 0.0,
                 'inventory_value' => 0.0,
+                'inventory_quantity' => 0,
                 'needs_restart' => false,
             ];
 
@@ -86,6 +88,11 @@ class DashboardController extends Controller
                 foreach ((array) data_get($pin, 'contents', []) as $item) {
                     $typeId = (int) data_get($item, 'type_id', 0);
                     $quantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
+                    if ($typeId > 0 && $quantity > 0) {
+                        $summary['inventory_quantity'] += $quantity;
+                        $storedInventoryQuantity += $quantity;
+                    }
+
                     $stockPrice = $marketPrices->get($typeId);
                     $stockUnitPrice = $stockPrice
                         ? (float) ($stockPrice->average_price ?: $stockPrice->adjusted_price)
@@ -217,6 +224,7 @@ class DashboardController extends Controller
             'estimatedRemainingValue',
             'estimatedDailyValue',
             'storedInventoryValue',
+            'storedInventoryQuantity',
             'extractorRows',
             'planetSummaries'
         ));
