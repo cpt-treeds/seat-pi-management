@@ -27,6 +27,12 @@ class RefreshPricesCommand extends Command
             );
         }
 
+        $apiKey = (string) config('seat-pi.janice_api_key', '');
+        if ($apiKey === '') {
+            $this->warn('Janice API key is not configured; ESI prices remain available.');
+            return self::SUCCESS;
+        }
+
         $typeIds = MarketPrice::query()->pluck('type_id')->map(fn ($id) => (int) $id)->all();
         $typeIds = array_merge($typeIds, DB::table('seat_pi_types')->pluck('type_id')->map(fn ($id) => (int) $id)->all());
         $typeIds = array_values(array_unique(array_filter($typeIds)));
@@ -41,16 +47,14 @@ class RefreshPricesCommand extends Command
 
             try {
                 $prices = $janice->prices($typeIds, $marketId);
-                foreach (['buy', 'sell'] as $side) {
-                    $column = 'janice_' . $marketName . ($side === 'buy' ? '_buy_price' : '_price');
-                    foreach ($prices[$side] as $typeId => $price) {
-                        MarketPrice::updateOrCreate(['type_id' => $typeId], [
-                            $column => $price,
-                            'price_updated_at' => now(),
-                        ]);
-                    }
-                    $this->info(sprintf('Janice %s %s: refreshed %d prices.', ucfirst($marketName), $side, count($prices[$side])));
+                $column = $marketName === 'amarr' ? 'janice_amarr_price' : 'janice_jita_price';
+                foreach ($prices as $typeId => $sellPrice) {
+                    MarketPrice::updateOrCreate(['type_id' => $typeId], [
+                        $column => $sellPrice,
+                        'price_updated_at' => now(),
+                    ]);
                 }
+                $this->info(sprintf('Janice %s: refreshed %d prices (market ID %d).', ucfirst($marketName), count($prices), $marketId));
             } catch (Throwable $exception) {
                 $this->warn("Janice {$marketName} refresh failed; existing prices were kept. " . $exception->getMessage());
             }
