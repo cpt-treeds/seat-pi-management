@@ -8,6 +8,7 @@ use EveScout\SeatPi\Console\SyncPiCommand;
 use EveScout\SeatPi\Database\Seeders\PiScheduleSeeder;
 use EveScout\SeatPi\Services\DiscordNotifier;
 use EveScout\SeatPi\Services\EsiPiClient;
+use EveScout\SeatPi\Services\JanicePriceProvider;
 use EveScout\SeatPi\Services\SeatTokenResolver;
 use Seat\Services\AbstractSeatPlugin;
 
@@ -21,8 +22,9 @@ class SeatPiServiceProvider extends AbstractSeatPlugin
         $this->registerPermissions(__DIR__ . '/Config/Permissions/seat-pi.php', 'seat-pi');
         $this->registerDatabaseSeeders(PiScheduleSeeder::class);
 
-        $this->app->bind(EsiPiClient::class);\n        $this->app->singleton(JanicePriceProvider::class);
+        $this->app->bind(EsiPiClient::class);
         $this->app->bind(SeatTokenResolver::class);
+        $this->app->singleton(JanicePriceProvider::class);
         $this->app->singleton(DiscordNotifier::class);
     }
 
