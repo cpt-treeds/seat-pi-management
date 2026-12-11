@@ -10,7 +10,7 @@
   },
   "autoload": {
     "psr-4": {
-      "EveScout\\SeatPi\\": "src/"
+      "EveScout\\SeatPi\\": "src/docker"
     }
   },
   "extra": {
