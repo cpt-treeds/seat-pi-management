@@ -54,6 +54,7 @@ In the SeAT application project, configure the Git repository and require the pa
 composer config repositories.seat-pi vcs https://github.com/cpt-treeds/seat-pi-management
 composer require cpt-treeds/seat-pi-management
 php artisan migrate
+php artisan seat:pi:enroll
 php artisan seat:pi:sync
 ```
 
@@ -72,7 +73,7 @@ Routes are protected by SeAT authentication and the package abilities `seat-pi.v
 
 ## Current implementation limits
 
-The package is not yet certified for production. The SeAT token adapter and character enrollment need to be verified against a real SeAT 5.0.107 installation before private ESI synchronization can be considered live-ready. The sync command deliberately fails closed until the adapter can safely obtain an authorized character token with the required scope.
+The package is not yet certified for production. The SeAT 5 token adapter now uses SeAT's `RefreshToken` model and `EsiClient` contract to verify `esi-planets.manage_planets.v1` and refresh access tokens through SeAT. Run `php artisan seat:pi:enroll` to register authorized characters, then `php artisan seat:pi:sync` to retrieve their colonies. These integrations still need end-to-end verification against a real SeAT 5.0.107 staging instance before production use.
 
 PI inventory/production data is not available from ESI; those figures must be entered into the manual stock ledger. Alliance coverage includes only pilots who opt in and authorize their own characters.
 
