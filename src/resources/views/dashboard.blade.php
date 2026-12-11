@@ -12,10 +12,21 @@
 .pi-overview .pi-status.warn{background:#fcf8e3;color:#8a6d3b}
 .pi-overview .pi-status.bad{background:#f2dede;color:#a94442}
 .pi-overview .text-muted{font-size:11px}
+.pi-price-source{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 15px}
+.pi-price-source label{margin:0}
 @media(max-width:767px){.pi-overview .small-box h3{font-size:20px}}
 </style>
 
 <div class="pi-overview">
+    <form method="GET" action="/seat-pi" class="pi-price-source">
+        <label for="pi-price-source"><i class="fa fa-line-chart"></i> Price source</label>
+        <select id="pi-price-source" name="price_source" class="form-control" style="max-width:240px" onchange="this.form.submit()">
+            @foreach($priceSources as $sourceKey => $sourceLabel)
+                <option value="{{ $sourceKey }}" @selected($selectedPriceSource === $sourceKey)>{{ $sourceLabel }}</option>
+            @endforeach
+        </select>
+        <noscript><button type="submit" class="btn btn-primary btn-sm">Apply</button></noscript>
+    </form>
     <div class="row">
         @foreach ([
             ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
@@ -49,7 +60,7 @@
                 <div class="info-box-content">
                     <span class="info-box-text">Remaining extractor value</span>
                     <span class="info-box-number">{{ number_format($estimatedRemainingValue, 0, ',', '.') }} ISK</span>
-                    <span class="progress-description">Full remaining cycles at available ESI prices</span>
+                    <span class="progress-description">Full remaining cycles at {{ $priceSources[$selectedPriceSource] }} prices</span>
                 </div>
             </div>
         </div>
@@ -69,7 +80,7 @@
                 <div class="info-box-content">
                     <span class="info-box-text">Stored PI inventory value</span>
                     <span class="info-box-number">{{ number_format($storedInventoryValue, 0, ',', '.') }} ISK</span>
-                    <span class="progress-description">ESI-reported contents only</span>
+                    <span class="progress-description">ESI-reported contents; {{ $priceSources[$selectedPriceSource] }}</span>
                 </div>
             </div>
         </div>
@@ -224,7 +235,7 @@
 
     <p class="text-muted">
         Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
-        Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Values use Janice five-day median sell prices when configured, falling back to ESI average and adjusted prices. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
+        Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Selected price source: {{ $priceSources[$selectedPriceSource] }}. Janice uses five-day median sell prices; missing Janice quotes are excluded rather than silently substituted. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
         Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
     </p>
 </div>
