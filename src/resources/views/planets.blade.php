@@ -90,7 +90,7 @@
                         </div>
                         <div class="pi-stat">
                             <div class="pi-stat-label">Installations / pins</div>
-                            <div class="pi-stat-value">{{ $planet->num_pins ?? count($pins) ?: '—' }}</div>
+                            <div class="pi-stat-value">{{ ($planet->num_pins ?? count($pins)) ?: '—' }}</div>
                         </div>
                         <div class="pi-stat">
                             <div class="pi-stat-label">Extractor products</div>
