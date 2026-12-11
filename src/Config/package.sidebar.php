@@ -20,6 +20,13 @@ return [
                 'icon' => 'fas fa-globe',
                 'route' => 'seatpi::planets',
             ],
+            [
+                'name' => 'settings',
+                'label' => 'settings',
+                'icon' => 'fas fa-cog',
+                'route' => 'seatpi::settings',
+                'permission' => 'seat-pi.settings',
+            ],
         ],
     ],
 ];
