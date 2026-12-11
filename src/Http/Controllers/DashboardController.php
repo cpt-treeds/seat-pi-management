@@ -67,7 +67,6 @@ class DashboardController extends Controller
 
         foreach ($planetRows as $planet) {
             $characterName = optional($planet->character)->character_name ?: ('Character ' . $planet->character_id);
-            $planetKey = $planet->character_id . ':' . $planet->planet_id;
             $summary = [
                 'character_name' => $characterName,
                 'planet_type' => $planet->planet_type ?: 'Planet',
@@ -81,6 +80,20 @@ class DashboardController extends Controller
             ];
 
             foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
+                // Count ESI-reported contents from every pin, not only extractor pins.
+                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                    $typeId = (int) data_get($item, 'type_id', 0);
+                    $quantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
+                    $stockPrice = $marketPrices->get($typeId);
+                    $stockUnitPrice = $stockPrice
+                        ? (float) ($stockPrice->average_price ?: $stockPrice->adjusted_price)
+                        : 0.0;
+                    if ($typeId > 0 && $quantity > 0 && $stockUnitPrice > 0) {
+                        $summary['inventory_value'] += $quantity * $stockUnitPrice;
+                        $storedInventoryValue += $quantity * $stockUnitPrice;
+                    }
+                }
+
                 $details = data_get($pin, 'extractor_details', []);
                 if (empty($details) || !is_array($details)) {
                     continue;
@@ -153,19 +166,6 @@ class DashboardController extends Controller
                     'price_available' => $unitPrice > 0,
                 ];
 
-                // ESI-reported contents are stored inventory, not future extractor output.
-                foreach ((array) data_get($pin, 'contents', []) as $item) {
-                    $typeId = (int) data_get($item, 'type_id', 0);
-                    $quantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
-                    $stockPrice = $marketPrices->get($typeId);
-                    $stockUnitPrice = $stockPrice
-                        ? (float) ($stockPrice->average_price ?: $stockPrice->adjusted_price)
-                        : 0.0;
-                    if ($typeId > 0 && $quantity > 0 && $stockUnitPrice > 0) {
-                        $summary['inventory_value'] += $quantity * $stockUnitPrice;
-                        $storedInventoryValue += $quantity * $stockUnitPrice;
-                    }
-                }
             }
 
             $planetSummaries[] = $summary;
