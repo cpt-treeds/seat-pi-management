@@ -56,7 +56,7 @@ class PlanetController extends Controller
                 }
             }
         }
-        $marketPrices = \\EveScout\\SeatPi\\Models\\MarketPrice::query()
+        $marketPrices = \EveScout\SeatPi\Models\MarketPrice::query()
             ->whereIn('type_id', array_values(array_unique($typeIds)))
             ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
             ->keyBy('type_id');
