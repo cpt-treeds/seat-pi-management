@@ -6,6 +6,7 @@ use EveScout\SeatPi\Models\MarketPrice;
 use EveScout\SeatPi\Models\PiCharacter;
 use EveScout\SeatPi\Models\Planet;
 use Illuminate\Routing\Controller;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -13,8 +14,24 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $priceSources = [
+            'janice_amarr' => 'Janice Amarr',
+            'janice_jita' => 'Janice Jita',
+            'esi_average' => 'ESI Average Price',
+            'esi_adjusted' => 'ESI Adjusted Price',
+        ];
+        $selectedPriceSource = (string) $request->query('price_source', 'janice_amarr');
+        if (!array_key_exists($selectedPriceSource, $priceSources)) {
+            $selectedPriceSource = 'janice_amarr';
+        }
+        $selectedPriceColumn = [
+            'janice_amarr' => 'janice_amarr_price',
+            'janice_jita' => 'janice_jita_price',
+            'esi_average' => 'average_price',
+            'esi_adjusted' => 'adjusted_price',
+        ][$selectedPriceSource];
         $userId = auth()->user()->getAuthIdentifier();
         $ownedCharacters = PiCharacter::query()
             ->where('user_id', $userId)
@@ -55,7 +72,7 @@ class DashboardController extends Controller
 
         $marketPrices = MarketPrice::query()
             ->whereIn('type_id', array_values(array_unique($typeIds)))
-            ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
+            ->get(['type_id', 'average_price', 'adjusted_price', 'janice_amarr_price', 'janice_jita_price', 'price_updated_at'])
             ->keyBy('type_id');
 
         // Cache official EVE SDE item volumes so stored PI can be converted to cargo m³.
@@ -134,7 +151,7 @@ class DashboardController extends Controller
 
                     $stockPrice = $marketPrices->get($typeId);
                     $stockUnitPrice = $stockPrice
-                        ? (float) ($stockPrice->average_price ?: $stockPrice->adjusted_price)
+                        ? (float) ($stockPrice->{$selectedPriceColumn} ?? 0)
                         : 0.0;
                     if ($typeId > 0 && $quantity > 0 && $stockUnitPrice > 0) {
                         $summary['inventory_value'] += $quantity * $stockUnitPrice;
@@ -178,7 +195,7 @@ class DashboardController extends Controller
                 $productTypeId = (int) data_get($details, 'product_type_id', 0);
                 $priceRow = $productTypeId > 0 ? $marketPrices->get($productTypeId) : null;
                 $unitPrice = $priceRow
-                    ? ((float) ($priceRow->average_price ?: $priceRow->adjusted_price))
+                    ? (float) ($priceRow->{$selectedPriceColumn} ?? 0)
                     : 0.0;
 
                 $remainingQuantity = 0;
@@ -266,7 +283,9 @@ class DashboardController extends Controller
             'storedInventoryQuantity',
             'storedInventoryVolume',
             'extractorRows',
-            'planetSummaries'
+            'planetSummaries',
+            'priceSources',
+            'selectedPriceSource'
         ));
     }
 }
