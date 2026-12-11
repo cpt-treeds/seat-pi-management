@@ -3,164 +3,238 @@
 @section('pi-content')
 @php
     $planetGroups = $planets->getCollection()->groupBy('character_id');
+    $pinNames = [
+        2469 => 'Basic Industry Facility (Lava)', 2470 => 'Advanced Industry Facility (Lava)',
+        2471 => 'Basic Industry Facility (Plasma)', 2472 => 'Advanced Industry Facility (Plasma)',
+        2473 => 'Basic Industry Facility (Barren)', 2474 => 'Advanced Industry Facility (Barren)',
+        2475 => 'High-Tech Production Plant (Barren)', 2480 => 'Advanced Industry Facility (Temperate)',
+        2481 => 'Basic Industry Facility (Temperate)', 2482 => 'High-Tech Production Plant (Temperate)',
+        2483 => 'Basic Industry Facility (Storm)', 2484 => 'Advanced Industry Facility (Storm)',
+        2485 => 'Advanced Industry Facility (Oceanic)', 2490 => 'Basic Industry Facility (Oceanic)',
+        2491 => 'Advanced Industry Facility (Ice)', 2492 => 'Basic Industry Facility (Gas)',
+        2493 => 'Basic Industry Facility (Ice)', 2494 => 'Advanced Industry Facility (Gas)',
+        2524 => 'Command Center (Barren)', 2525 => 'Command Center (Oceanic)',
+        2533 => 'Command Center (Ice)', 2534 => 'Command Center (Gas)',
+        2535 => 'Storage Facility (Oceanic)', 2536 => 'Storage Facility (Gas)',
+        2541 => 'Storage Facility (Barren)', 2542 => 'Launchpad (Oceanic)',
+        2543 => 'Launchpad (Gas)', 2544 => 'Launchpad (Barren)',
+        2549 => 'Command Center (Lava)', 2550 => 'Command Center (Storm)',
+        2551 => 'Command Center (Plasma)', 2552 => 'Launchpad (Ice)',
+        2555 => 'Launchpad (Lava)', 2556 => 'Launchpad (Plasma)',
+        2557 => 'Launchpad (Storm)', 2558 => 'Storage Facility (Lava)',
+        2560 => 'Storage Facility (Plasma)', 2561 => 'Storage Facility (Storm)',
+        2562 => 'Storage Facility (Temperate)',
+        2574 => 'Improved Command Center (Storm)', 2576 => 'Advanced Command Center (Storm)',
+        2577 => 'Elite Command Center (Storm)', 2578 => 'Limited Command Center (Temperate)',
+        2581 => 'Standard Command Center (Temperate)', 2582 => 'Improved Command Center (Temperate)',
+        2585 => 'Advanced Command Center (Temperate)', 2586 => 'Elite Command Center (Temperate)',
+    ];
+    $alertHours = (int) config('seat-pi.extractor_alert_hours', 12);
 @endphp
 
 <style>
-    .pi-screen { color:#d5dce2; background:#080d11; border:1px solid #26343d; border-radius:9px; padding:16px; box-shadow:0 8px 26px rgba(0,0,0,.24); }
-    .pi-screen-head { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #26343d; padding-bottom:12px; margin-bottom:14px; }
-    .pi-screen-title { color:#f0f4f7; font-size:19px; font-weight:600; letter-spacing:.2px; }
-    .pi-muted { color:#89959e; font-size:12px; }
-    .pi-character { background:linear-gradient(90deg,#17232b,#10181e); border:1px solid #2b3b44; border-radius:7px; padding:12px 14px; margin:0 0 15px; }
-    .pi-character-name { color:#f0f4f7; font-size:16px; font-weight:600; }
-    .pi-character-meta { color:#91a0a9; font-size:11px; margin-top:3px; }
-    .pi-planet { background:#0c1217; border:1px solid #26343d; border-radius:7px; margin:12px 0; overflow:hidden; }
-    .pi-planet-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px 13px; background:#151e24; border-bottom:1px solid #293941; }
-    .pi-planet-name { color:#e7edf1; font-weight:600; }
-    .pi-planet-sub { color:#84939c; font-size:11px; }
-    .pi-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:9px; padding:12px; }
-    .pi-stat { background:#111a20; border-radius:5px; padding:9px 10px; min-height:64px; }
-    .pi-stat-label { color:#87969f; text-transform:uppercase; font-size:9px; letter-spacing:.7px; }
-    .pi-stat-value { color:#e1e9ee; font-size:17px; margin-top:4px; font-weight:600; }
-    .pi-pin { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #1e2b32; padding:10px 13px; }
-    .pi-pin-name { color:#d7e0e5; font-weight:600; }
-    .pi-pin-detail { color:#8999a2; font-size:11px; margin-top:3px; }
-    .pi-expiry { color:#72d7c8; font-weight:600; }
-    .pi-expiry.soon { color:#ffc66d; }
-    .pi-expiry.expired { color:#ff7777; }
-    .pi-empty { color:#95a2aa; padding:25px; text-align:center; }
-    .pi-legend { color:#87949c; font-size:11px; padding-top:10px; }
-    @media(max-width:600px){ .pi-screen{padding:9px}.pi-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pi-screen-title{font-size:16px} }
+.pi-wrap{color:#dce5eb;background:#0b1116;border:1px solid #263640;border-radius:10px;padding:16px}
+.pi-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid #2a3942;margin-bottom:15px}
+.pi-title{font-size:20px;font-weight:700;color:#f4f7f9}.pi-sub{font-size:12px;color:#91a1ab;margin-top:3px}
+.pi-char{margin:0 0 18px}.pi-char-head{padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px 7px 0 0}
+.pi-char-name{font-weight:700;color:#fff;font-size:16px}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
+.pi-planet{border:1px solid #293943;border-top:0;background:#10181e;padding:13px;margin-bottom:12px}
+.pi-planet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
+.pi-planet-name{font-size:15px;font-weight:700;color:#f0f5f8}.pi-planet-meta{font-size:11px;color:#8fa1ac}
+.pi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.pi-metric{background:#172229;border:1px solid #263740;border-radius:6px;padding:9px 11px;min-height:62px}
+.pi-metric-label{font-size:9px;letter-spacing:.7px;text-transform:uppercase;color:#92a4ae}
+.pi-metric-value{font-size:17px;font-weight:700;color:#f2f6f8;margin-top:4px}
+.pi-building-title{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#9db0bb;padding:8px 0 5px;border-bottom:1px solid #2a3942}
+.pi-building{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 3px;border-bottom:1px solid #202d35}
+.pi-building:last-child{border-bottom:0}.pi-building-name{font-weight:600;color:#dfe8ed;font-size:12px}
+.pi-building-info{font-size:11px;color:#93a4ae;margin-top:3px}.pi-building-right{text-align:right;font-size:11px;color:#b5c3ca;white-space:nowrap}
+.pi-pill{display:inline-block;padding:3px 7px;border-radius:12px;font-size:10px;font-weight:700;background:#24343c;color:#b9c9d1}
+.pi-pill.ok{background:#12352f;color:#78dfc2}.pi-pill.warn{background:#49351b;color:#ffd18a}.pi-pill.bad{background:#482327;color:#ff9b9b}
+.pi-empty{padding:30px;text-align:center;color:#9aabb4}.pi-foot{font-size:11px;color:#8798a2;padding-top:10px}
+@media(max-width:600px){.pi-wrap{padding:9px}.pi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pi-building{align-items:flex-start;flex-direction:column}.pi-building-right{text-align:left;white-space:normal}}
 </style>
 
-<div class="pi-screen">
-    <div class="pi-screen-head">
+<div class="pi-wrap">
+    <div class="pi-top">
         <div>
-            <div class="pi-screen-title"><i class="fa fa-globe"></i> Planetary Industry</div>
-            <div class="pi-muted">Colony overview · alleen karakters van jouw SeAT-account</div>
+            <div class="pi-title"><i class="fa fa-globe"></i> Planetary Industry</div>
+            <div class="pi-sub">Jouw kolonies · gegroepeerd per karakter en planeet</div>
         </div>
-        <div class="pi-muted text-right">{{ $planets->total() }} planeten</div>
+        <span class="pi-pill">{{ $planets->total() }} planeten</span>
     </div>
 
     @forelse($planetGroups as $characterId => $characterPlanets)
         @php
             $character = $characterPlanets->first()->character;
-            $characterName = optional($character)->character_name ?? ('Character ' . $characterId);
-            $corpName = optional($character)->corporation_name;
+            $characterName = optional($character)->character_name ?: ('Character ' . $characterId);
         @endphp
-        <section class="pi-character">
-            <div class="pi-character-name"><i class="fa fa-user-circle-o"></i> {{ $characterName }}</div>
-            <div class="pi-character-meta">
-                {{ $corpName ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }}
-                · {{ $characterPlanets->count() }} kolon{{ $characterPlanets->count() === 1 ? 'y' : 'ies' }}
-                · Character ID {{ $characterId }}
+        <section class="pi-char">
+            <div class="pi-char-head">
+                <div class="pi-char-name"><i class="fa fa-user-circle-o"></i> {{ $characterName }}</div>
+                <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planeten</div>
             </div>
 
             @foreach($characterPlanets as $planet)
                 @php
                     $layout = is_array($planet->layout) ? $planet->layout : [];
                     $pins = data_get($layout, 'pins', []);
-                    if (! is_array($pins)) $pins = [];
-                    $productIds = [];
-                    array_walk_recursive($layout, function ($value, $key) use (&$productIds) {
-                        if (in_array($key, ['product_type_id', 'productTypeId'], true) && is_numeric($value)) {
-                            $productIds[] = (int) $value;
+                    if (!is_array($pins)) $pins = [];
+                    $extractors = [];
+                    $processors = [];
+                    $storage = [];
+                    $otherPins = [];
+                    $expiries = [];
+
+                    foreach ($pins as $pin) {
+                        $typeId = (int) data_get($pin, 'type_id', 0);
+                        $name = $pinNames[$typeId] ?? ('Installatie type ' . ($typeId ?: 'onbekend'));
+                        $pin['_display_name'] = $name;
+                        $pin['_type_id'] = $typeId;
+                        $extractor = data_get($pin, 'extractor_details');
+                        $factory = data_get($pin, 'factory_details');
+                        $contents = data_get($pin, 'contents', []);
+                        $pin['_extractor'] = is_array($extractor) ? $extractor : [];
+                        $pin['_factory'] = is_array($factory) ? $factory : [];
+                        $pin['_contents'] = is_array($contents) ? $contents : [];
+
+                        if (!empty($pin['_extractor'])) {
+                            $extractors[] = $pin;
+                            $end = data_get($pin, 'expiry_time');
+                            if ($end) {
+                                try {
+                                    $endAt = \Illuminate\Support\Carbon::parse($end);
+                                    if ($endAt->year > 2000) $expiries[] = $endAt;
+                                } catch (\Throwable $e) {}
+                            }
+                        } elseif (!empty($pin['_factory'])) {
+                            $processors[] = $pin;
+                        } elseif (stripos($name, 'Storage') !== false || stripos($name, 'Launchpad') !== false) {
+                            $storage[] = $pin;
+                        } else {
+                            $otherPins[] = $pin;
                         }
-                    });
-                    $productIds = array_values(array_unique($productIds));
-                    $expiry = $planet->expires_at;
-                    $expiryClass = !$expiry ? '' : ($expiry->isPast() ? 'expired' : ($expiry->diffInHours(now()) <= (int) config('seat-pi.extractor_alert_hours', 12) ? 'soon' : ''));
+                    }
+
+                    usort($expiries, function ($a, $b) { return $a->timestamp <=> $b->timestamp; });
+                    $nextExpiry = count($expiries) ? $expiries[0] : null;
+                    $expiryStatus = !$nextExpiry ? 'Geen eindtijd van ESI' : ($nextExpiry->isPast() ? 'Verlopen' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'Bijna klaar' : 'Actief'));
+                    $expiryClass = !$nextExpiry ? '' : ($nextExpiry->isPast() ? 'bad' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'warn' : 'ok'));
+                    $totalPins = count($pins);
+                    $planetType = $planet->planet_type ?: 'Planeet';
                 @endphp
+
                 <article class="pi-planet">
                     <div class="pi-planet-head">
                         <div>
-                            <div class="pi-planet-name"><i class="fa fa-globe"></i> Planet {{ $planet->planet_id }}</div>
-                            <div class="pi-planet-sub">
-                                {{ $planet->planet_type ?: 'Planet type unavailable' }}
-                                · System {{ $planet->solar_system_id ?: '—' }}
-                                · Upgrade {{ $planet->upgrade_level ?? '—' }}
-                            </div>
+                            <div class="pi-planet-name"><i class="fa fa-globe"></i> {{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div>
+                            <div class="pi-planet-meta">System {{ $planet->solar_system_id ?: '—' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
-                        <div class="pi-planet-sub">Last sync: {{ optional($planet->last_update)->diffForHumans() ?? 'Never' }}</div>
+                        <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
                     </div>
 
-                    <div class="pi-stats">
-                        <div class="pi-stat">
-                            <div class="pi-stat-label">Command center level</div>
-                            <div class="pi-stat-value">{{ $planet->upgrade_level ?? '—' }}</div>
-                        </div>
-                        <div class="pi-stat">
-                            <div class="pi-stat-label">Installations / pins</div>
-                            <div class="pi-stat-value">{{ ($planet->num_pins ?? count($pins)) ?: '—' }}</div>
-                        </div>
-                        <div class="pi-stat">
-                            <div class="pi-stat-label">Extractor products</div>
-                            <div class="pi-stat-value">{{ count($productIds) }}</div>
-                        </div>
-                        <div class="pi-stat">
-                            <div class="pi-stat-label">Next extractor expiry</div>
-                            @if($expiry)
-                                <div class="pi-stat-value pi-expiry {{ $expiryClass }}">{{ $expiry->diffForHumans() }}</div>
-                                <div class="pi-muted">{{ $expiry->format('d-m-Y H:i') }} UTC</div>
-                            @else
-                                <div class="pi-stat-value">—</div>
-                                <div class="pi-muted">Niet aangeleverd door ESI</div>
-                            @endif
-                        </div>
+                    <div class="pi-grid">
+                        <div class="pi-metric"><div class="pi-metric-label">Gebouwen / pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Extractors</div><div class="pi-metric-value">{{ count($extractors) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Processors</div><div class="pi-metric-value">{{ count($processors) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Opslag / launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Volgende extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
                     </div>
 
-                    @if(count($pins))
-                        @foreach($pins as $pin)
+                    @if(count($extractors))
+                        <div class="pi-building-title"><i class="fa fa-crosshairs"></i> Extractors · aandacht voor eindtijd en opbrengst</div>
+                        @foreach($extractors as $pin)
                             @php
-                                $pinType = data_get($pin, 'type_id', data_get($pin, 'pin_type_id'));
-                                $pinName = data_get($pin, 'type_name') ?: ($pinType ? 'Installation type ' . $pinType : 'Planetary installation');
-                                $expiryPin = data_get($pin, 'expiry_time', data_get($pin, 'expiryTime'));
+                                $detail = $pin['_extractor'];
+                                $end = data_get($pin, 'expiry_time');
+                                $remaining = null;
+                                $status = 'Geen eindtijd';
+                                $statusClass = '';
+                                if ($end) {
+                                    try {
+                                        $endAt = \Illuminate\Support\Carbon::parse($end);
+                                        if ($endAt->year > 2000) {
+                                            $remaining = $endAt->diffForHumans();
+                                            $status = $endAt->isPast() ? 'Verlopen' : ($endAt->diffInHours(now()) <= $alertHours ? 'Bijna klaar' : 'Loopt');
+                                            $statusClass = $endAt->isPast() ? 'bad' : ($endAt->diffInHours(now()) <= $alertHours ? 'warn' : 'ok');
+                                        }
+                                    } catch (\Throwable $e) {}
+                                }
                             @endphp
-                            <div class="pi-pin">
+                            <div class="pi-building">
                                 <div>
-                                    <div class="pi-pin-name"><i class="fa fa-industry"></i> {{ $pinName }}</div>
-                                    <div class="pi-pin-detail">
-                                        @if(data_get($pin, 'schematic_id')) Schematic {{ data_get($pin, 'schematic_id') }} · @endif
-                                        @if(data_get($pin, 'latitude') !== null) Pin location available @else Pin details from ESI @endif
+                                    <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                    <div class="pi-building-info">
+                                        Product type ID: {{ data_get($detail, 'product_type_id') ?: 'onbekend' }}
+                                        · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cyclus' : 'Opbrengst niet beschikbaar' }}
+                                        · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cyclus' : 'Cyclustijd onbekend' }}
+                                        · {{ count(data_get($detail, 'heads', [])) }} heads
                                     </div>
                                 </div>
-                                <div class="pi-pin-detail text-right">
-                                    @if($expiryPin)
-                                        Cycle / expiry: {{ $expiryPin }}
-                                    @elseif(data_get($pin, 'contents'))
-                                        Stored contents reported by ESI
-                                    @else
-                                        Details not provided
-                                    @endif
+                                <div class="pi-building-right">
+                                    <span class="pi-pill {{ $statusClass }}">{{ $status }}</span>
+                                    @if($remaining)<div>{{ $remaining }}</div>@endif
                                 </div>
                             </div>
                         @endforeach
-                    @else
-                        <div class="pi-pin"><div class="pi-pin-detail">Pin details are not present in the saved ESI layout.</div></div>
                     @endif
 
-                    @if(count($productIds))
-                        <div class="pi-pin">
-                            <div>
-                                <div class="pi-pin-name">Product type IDs</div>
-                                <div class="pi-pin-detail">Product names and quantities are not included in this ESI response.</div>
+                    @if(count($processors))
+                        <div class="pi-building-title"><i class="fa fa-cogs"></i> Productiegebouwen</div>
+                        @foreach($processors as $pin)
+                            @php
+                                $contents = $pin['_contents'];
+                                $contentSummary = [];
+                                foreach ($contents as $item) {
+                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' stuks';
+                                }
+                            @endphp
+                            <div class="pi-building">
+                                <div>
+                                    <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                    <div class="pi-building-info">Schematic ID: {{ data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', '—')) }}</div>
+                                </div>
+                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
                             </div>
-                            <div class="pi-pin-detail text-right">{{ implode(', ', $productIds) }}</div>
-                        </div>
+                        @endforeach
+                    @endif
+
+                    @if(count($storage))
+                        <div class="pi-building-title"><i class="fa fa-cubes"></i> Opslag en launchpads</div>
+                        @foreach($storage as $pin)
+                            @php
+                                $contents = data_get($pin, 'contents', []);
+                                $contentSummary = [];
+                                foreach ((array) $contents as $item) {
+                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' stuks';
+                                }
+                            @endphp
+                            <div class="pi-building">
+                                <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
+                            </div>
+                        @endforeach
+                    @endif
+
+                    @if(count($otherPins))
+                        <div class="pi-building-title">Overige installaties</div>
+                        @foreach($otherPins as $pin)
+                            <div class="pi-building">
+                                <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                <div class="pi-building-right">Type ID {{ $pin['_type_id'] }}</div>
+                            </div>
+                        @endforeach
                     @endif
                 </article>
             @endforeach
         </section>
     @empty
-        <div class="pi-empty">
-            <i class="fa fa-globe fa-2x"></i>
-            <h4>No colonies found</h4>
-            <p>Autoriseer je PI-karakters in SeAT en voer daarna <code>seat:pi:sync</code> uit.</p>
-        </div>
+        <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>Geen planeten gevonden</h4><p>Autoriseer je PI-karakters in SeAT en voer daarna <code>seat:pi:sync</code> uit.</p></div>
     @endforelse
 
-    <div class="pi-legend">
-        Extractor-aftellingen worden alleen getoond wanneer ESI een echte eindtijd terugstuurt.
-        Voorraad, output per uur en volledige productiecurves zijn niet beschikbaar via deze ESI-data.
+    <div class="pi-foot">
+        Extractorstatus en cyclustijden komen uit de ESI-pinvelden. Productnamen worden nog als type-ID getoond.
+        Ontbrekende waarden worden niet geschat. Laatste sync: {{ now()->format('d-m-Y H:i') }}.
     </div>
     <div class="text-center" style="padding-top:14px">{{ $planets->links() }}</div>
 </div>
