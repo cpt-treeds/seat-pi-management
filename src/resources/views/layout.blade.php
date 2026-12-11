@@ -20,6 +20,9 @@
                 </div>
             @endif
             @yield('pi-content')
+            <div class="text-muted text-center" style="padding: 18px 0 8px; font-size: 12px;">
+                SeAT PI Management created and maintained by <a href="https://github.com/cpt-treeds" target="_blank" rel="noopener noreferrer">Cpt Treeds</a>.
+            </div>
         </div>
     </div>
 </div>
