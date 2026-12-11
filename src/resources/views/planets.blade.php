@@ -227,7 +227,7 @@
                         <div class="pi-metric"><div class="pi-metric-label">Volgende extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
                     </div>
 
-                    @if(count($stockByType))
+                    @if($canViewStock && count($stockByType))
                         <div class="pi-building-title"><i class="fa fa-coins"></i> Voorraad en geschatte waarde</div>
                         @foreach($valuedItems as $item)
                             <div class="pi-building">
@@ -245,7 +245,7 @@
                         @endif
                     @endif
 
-                    @if(count($extractors))
+                    @if($canViewExtractors && count($extractors))
                         <div class="pi-building-title"><i class="fa fa-crosshairs"></i> Extractors · aandacht voor eindtijd en opbrengst</div>
                         @foreach($extractors as $pin)
                             @php
