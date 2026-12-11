@@ -1,0 +1,9 @@
+{
+  "autoload": {
+    "EveScout\\SeatPi\\": "packages/cpt-treeds/seat-pi-management/src/",
+    "EveScout\\SeatPi\\Database\\Seeders\\": "packages/cpt-treeds/seat-pi-management/src/database/seeders/"
+  },
+  "providers": [
+    "EveScout\\SeatPi\\SeatPiServiceProvider"
+  ]
+}
