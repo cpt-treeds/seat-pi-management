@@ -1,11 +1,11 @@
 <?php
 
-namespace EveScout\\SeatPi\\Console;
+namespace EveScout\SeatPi\Console;
 
-use EveScout\\SeatPi\\Models\\PiCharacter;
-use EveScout\\SeatPi\\Services\\CharacterSyncService;
-use EveScout\\SeatPi\\Services\\SeatTokenResolver;
-use Illuminate\\Console\\Command;
+use EveScout\SeatPi\Models\PiCharacter;
+use EveScout\SeatPi\Services\CharacterSyncService;
+use EveScout\SeatPi\Services\SeatTokenResolver;
+use Illuminate\Console\Command;
 use Throwable;
 
 class SyncPiCommand extends Command
