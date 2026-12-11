@@ -35,6 +35,13 @@ return [
                 'route' => 'seatpi::settings',
                 'permission' => 'seat-pi.settings',
             ],
+            [
+                'name' => 'settings',
+                'label' => 'settings',
+                'icon' => 'fas fa-cog',
+                'route' => 'seatpi::settings',
+                'permission' => 'seat-pi.settings',
+            ],
         ],
     ],
 ];
