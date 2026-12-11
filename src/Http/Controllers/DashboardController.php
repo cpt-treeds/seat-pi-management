@@ -159,7 +159,7 @@ class DashboardController extends Controller
                     'product_type_id' => $productTypeId,
                     'expiry_at' => $expiryAt,
                     'remaining_seconds' => $remainingSeconds,
-                    'remaining_label' => $expiryAt ? ($remainingSeconds < 0 ? 'Expired' : $now->diffForHumans($expiryAt, ['parts' => 2, 'short' => true])) : 'No expiry reported',
+                    'remaining_label' => $expiryAt ? ($remainingSeconds < 0 ? 'Expired' : $expiryAt->diffForHumans($now)) : 'No expiry reported',
                     'remaining_quantity' => $remainingQuantity,
                     'remaining_value' => $remainingValue,
                     'daily_value' => $dailyValue,
