@@ -10,7 +10,7 @@ class PlanetController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Planet::with('stock')->where('is_present', true);
+        $query = Planet::where('is_present', true);
         if ($request->filled('corporation_id')) $query->where('corporation_id', $request->integer('corporation_id'));
         if ($request->filled('alliance_id')) $query->where('alliance_id', $request->integer('alliance_id'));
         if ($request->filled('character_id')) $query->where('character_id', $request->integer('character_id'));

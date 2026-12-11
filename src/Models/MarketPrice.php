@@ -2,9 +2,9 @@
 
 namespace EveScout\SeatPi\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Seat\Services\Models\ExtensibleModel;
 
-class MarketPrice extends Model
+class MarketPrice extends ExtensibleModel
 {
     protected $table = 'seat_pi_market_prices';
     protected $guarded = [];

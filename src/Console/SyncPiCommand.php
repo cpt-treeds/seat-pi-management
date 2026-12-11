@@ -27,7 +27,7 @@ class SyncPiCommand extends Command
         foreach ($query->cursor() as $character) {
             try {
                 // SeAT owns token storage and refresh. Never accept tokens as CLI arguments.
-                $token = $tokens->accessTokenForCharacter((int) $character->character_id);
+                $token = $tokens->forCharacter((int) $character->character_id);
                 $planets = $sync->sync($character, $token);
 
                 $this->info("{$character->character_name}: {$planets} colonies synchronized");

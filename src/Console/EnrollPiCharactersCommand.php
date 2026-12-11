@@ -24,7 +24,7 @@ class EnrollPiCharactersCommand extends Command
                 foreach ($tokens as $token) {
                     $affiliation = $token->affiliation;
 
-                    if (! $token->character || ! $affiliation || ! $affiliation->corporation_id) {
+                    if (! $token->character || ! $token->character->name || ! $affiliation || ! $affiliation->corporation_id) {
                         $skipped++;
                         continue;
                     }

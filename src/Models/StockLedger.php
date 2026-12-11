@@ -2,9 +2,9 @@
 
 namespace EveScout\SeatPi\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Seat\Services\Models\ExtensibleModel;
 
-class StockLedger extends Model
+class StockLedger extends ExtensibleModel
 {
     protected $table = 'seat_pi_stock_ledger';
     protected $guarded = [];

@@ -2,10 +2,10 @@
 
 namespace EveScout\SeatPi\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Seat\Services\Models\ExtensibleModel;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class PiCharacter extends Model
+class PiCharacter extends ExtensibleModel
 {
     protected $table = 'seat_pi_characters';
     protected $guarded = [];
