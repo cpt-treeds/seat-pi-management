@@ -75,6 +75,11 @@
         </div>
     </div>
 
+    <style>
+        .pi-product-type{display:inline-flex;align-items:center;gap:8px;min-height:32px}
+        .pi-product-icon{width:32px;height:32px;object-fit:contain;border:1px solid rgba(140,160,175,.25);border-radius:4px;background:#111820}
+    </style>
+
     @if($expiredExtractors > 0)
         <div class="alert alert-danger">
             <i class="fa fa-exclamation-triangle"></i>
@@ -96,7 +101,23 @@
                         <td>{{ $extractor['character_name'] }}</td>
                         <td>{{ $extractor['planet_type'] }}</td>
                         <td>{{ $extractor['solar_system_name'] }}</td>
-                        <td>{{ $extractor['product_type_id'] ?: 'Unknown' }}</td>
+                        <td>
+                            @if(!empty($extractor['product_type_id']))
+                                <span class="pi-product-type">
+                                    <img
+                                        class="pi-product-icon"
+                                        src="https://images.evetech.net/types/{{ $extractor['product_type_id'] }}/icon?size=32"
+                                        alt="EVE item {{ $extractor['product_type_id'] }}"
+                                        title="EVE item type {{ $extractor['product_type_id'] }}"
+                                        loading="lazy"
+                                        onerror="this.style.display='none'"
+                                    >
+                                    <span>{{ $extractor['product_type_id'] }}</span>
+                                </span>
+                            @else
+                                <span class="text-muted">Unknown</span>
+                            @endif
+                        </td>
                         <td>
                             @if($extractor['remaining_seconds'] === null)
                                 <span class="pi-status">No expiry data</span>
