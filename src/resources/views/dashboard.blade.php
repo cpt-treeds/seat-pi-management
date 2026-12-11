@@ -136,7 +136,7 @@
                         <td>
                             @if($planet['next_expiry'])
                                 {{ $planet['next_expiry']->timezone(config('app.timezone'))->format('d-m H:i') }}
-                                <div class="text-muted">{{ now()->diffForHumans($planet['next_expiry'], ['parts' => 2, 'short' => true]) }}</div>
+                                <div class="text-muted">{{ $planet['next_expiry']->diffForHumans(now()) }}</div>
                             @else
                                 <span class="text-muted">No expiry reported</span>
                             @endif
