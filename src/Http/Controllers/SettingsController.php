@@ -1,12 +1,12 @@
 <?php
 
-namespace EveScout\\SeatPi\\Http\\Controllers;
+namespace EveScout\SeatPi\Http\Controllers;
 
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
@@ -27,7 +27,7 @@ class SettingsController extends Controller
         if ($encryptedKey) {
             try {
                 $hasStoredKey = Crypt::decryptString($encryptedKey) !== '';
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $hasStoredKey = false;
             }
         }
