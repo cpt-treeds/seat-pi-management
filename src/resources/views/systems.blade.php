@@ -21,7 +21,7 @@
     <div class="clearfix" style="margin-bottom:15px">
         <div class="pull-left">
             <h3 style="margin-top:0;color:#f4f7f9"><i class="fa fa-sitemap"></i> Eigen systemen en planeten</h3>
-            <p class="pi-muted">Beheer handmatig de sterrenstelsels en planeten die jullie voor PI willen bijhouden.</p>
+            <p class="pi-muted">Voeg een zonnestelsel toe met Solar System ID om de planeten automatisch uit ESI te importeren. Je kunt ook handmatig planeten toevoegen.</p>
         </div>
         <span class="label label-info">{{ $systems->count() }} systemen</span>
     </div>
@@ -41,7 +41,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="form-group">
-                            <label for="solar_system_id">Solar System ID</label>
+                            <label for="solar_system_id">Solar System ID (voor automatische planetenimport)</label>
                             <input class="form-control" id="solar_system_id" name="solar_system_id" type="number" min="1" value="{{ old('solar_system_id') }}" placeholder="Optioneel">
                         </div>
                     </div>
@@ -77,10 +77,18 @@
                     </div>
                 </div>
                 @can('seat-pi.manage')
+                <div class="btn-group">
+                    @if($system->solar_system_id)
+                    <form method="POST" action="{{ route('seatpi::systems.sync', $system->id) }}" style="display:inline-block;margin-right:6px">
+                        @csrf
+                        <button class="btn btn-xs btn-info" type="submit"><i class="fa fa-refresh"></i> ESI planeten synchroniseren</button>
+                    </form>
+                    @endif
                 <form method="POST" action="{{ route('seatpi::systems.destroy', $system->id) }}" onsubmit="return confirm('Dit systeem en alle gekoppelde planeten verwijderen?')">
                     @csrf
                     <button class="btn btn-xs btn-danger" type="submit"><i class="fa fa-trash"></i> Systeem verwijderen</button>
                 </form>
+                </div>
                 @endcan
             </div>
             <div class="pi-system-body">
