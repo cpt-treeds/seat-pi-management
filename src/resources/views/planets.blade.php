@@ -40,7 +40,7 @@
 .pi-filter button{background:#176b73;border:1px solid #24848a;color:white}.pi-filter a{background:#263640;color:#c4d1d8}
 .pi-title{font-size:20px;font-weight:700;color:#f4f7f9}.pi-sub{font-size:12px;color:#91a1ab;margin-top:3px}
 .pi-char{margin:0 0 18px}.pi-char-head{padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px 7px 0 0}
-.pi-char-name{font-weight:700;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px}.pi-eve-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;border-radius:5px;background:#0a1116;border:1px solid #344650;padding:2px}.pi-eve-icon.sm{width:34px;height:34px}.pi-eve-icon.portrait{width:48px;height:48px;border-radius:50%}.pi-planet-orb{width:46px;height:46px;display:inline-block;flex:none;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:radial-gradient(circle at 32% 28%,#c9b8a0 0%,#826f5a 22%,#493e37 52%,#151b20 76%)}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
+.pi-char-name{font-weight:700;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px}.pi-eve-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;border-radius:5px;background:#0a1116;border:1px solid #344650;padding:2px}.pi-eve-icon.sm{width:34px;height:34px}.pi-eve-icon.portrait{width:48px;height:48px;border-radius:50%}.pi-planet-orb{width:46px;height:46px;display:inline-block;flex:none;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:radial-gradient(circle at 32% 28%,#c9b8a0 0%,#826f5a 22%,#493e37 52%,#151b20 76%)}.pi-planet-image{width:46px;height:46px;display:inline-block;flex:none;object-fit:cover;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:#10181e}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
 .pi-planet{border:1px solid #293943;border-top:0;background:#10181e;padding:0;margin-bottom:12px}
 .pi-planet-summary{list-style:none;cursor:pointer;padding:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .pi-planet-summary::-webkit-details-marker,.pi-char-summary::-webkit-details-marker{display:none}
@@ -184,7 +184,29 @@
                     <summary class="pi-planet-summary">
                     <div class="pi-planet-head">
                         <div>
-                            <div style="display:flex;align-items:center;gap:10px"><span class="pi-planet-orb" aria-hidden="true"></span><div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div></div>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                @php
+                                    $planetRenderTypeIds = [
+                                        'temperate' => 11,
+                                        'ice' => 12,
+                                        'gas' => 13,
+                                        'oceanic' => 2014,
+                                        'lava' => 2015,
+                                        'barren' => 2016,
+                                        'storm' => 2017,
+                                        'plasma' => 2063,
+                                        'shattered' => 30889,
+                                    ];
+                                    $planetRenderTypeId = $planetRenderTypeIds[strtolower(trim($planetType))] ?? null;
+                                @endphp
+                                @if($planetRenderTypeId)
+                                    <img class="pi-planet-image" loading="lazy" src="https://images.evetech.net/types/{{ $planetRenderTypeId }}/render?size=64" alt="{{ $planetType }} planet" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block'">
+                                    <span class="pi-planet-orb" aria-hidden="true" style="display:none"></span>
+                                @else
+                                    <span class="pi-planet-orb" aria-hidden="true"></span>
+                                @endif
+                                <div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div>
+                            </div>
                             <div class="pi-planet-meta"><i class="fa fa-map-marker"></i> {{ $planet->solar_system_name ?: 'Onbekend systeem' }}{{ $planet->solar_system_id ? ' (' . $planet->solar_system_id . ')' : '' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
                         <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
