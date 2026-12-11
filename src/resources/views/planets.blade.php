@@ -37,7 +37,7 @@
 .pi-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid #2a3942;margin-bottom:15px}
 .pi-title{font-size:20px;font-weight:700;color:#f4f7f9}.pi-sub{font-size:12px;color:#91a1ab;margin-top:3px}
 .pi-char{margin:0 0 18px}.pi-char-head{padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px 7px 0 0}
-.pi-char-name{font-weight:700;color:#fff;font-size:16px}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
+.pi-char-name{font-weight:700;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px}.pi-eve-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;border-radius:5px;background:#0a1116;border:1px solid #344650;padding:2px}.pi-eve-icon.sm{width:34px;height:34px}.pi-eve-icon.portrait{width:48px;height:48px;border-radius:50%}.pi-planet-orb{width:46px;height:46px;display:inline-block;flex:none;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:radial-gradient(circle at 32% 28%,#c9b8a0 0%,#826f5a 22%,#493e37 52%,#151b20 76%)}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
 .pi-planet{border:1px solid #293943;border-top:0;background:#10181e;padding:13px;margin-bottom:12px}
 .pi-planet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
 .pi-planet-name{font-size:15px;font-weight:700;color:#f0f5f8}.pi-planet-meta{font-size:11px;color:#8fa1ac}
@@ -71,7 +71,7 @@
         @endphp
         <section class="pi-char">
             <div class="pi-char-head">
-                <div class="pi-char-name"><i class="fa fa-user-circle-o"></i> {{ $characterName }}</div>
+                <div class="pi-char-name"><img class="pi-eve-icon portrait" loading="lazy" src="https://images.evetech.net/characters/{{ $characterId }}/portrait?size=64" alt="" onerror="this.hidden=true"><span>{{ $characterName }}</span></div>
                 <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planeten</div>
             </div>
 
@@ -127,7 +127,7 @@
                 <article class="pi-planet">
                     <div class="pi-planet-head">
                         <div>
-                            <div class="pi-planet-name"><i class="fa fa-globe"></i> {{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div>
+                            <div style="display:flex;align-items:center;gap:10px"><span class="pi-planet-orb" aria-hidden="true"></span><div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div></div>
                             <div class="pi-planet-meta">System {{ $planet->solar_system_id ?: '—' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
                         <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
@@ -163,9 +163,9 @@
                             @endphp
                             <div class="pi-building">
                                 <div>
-                                    <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     <div class="pi-building-info">
-                                        Product type ID: {{ data_get($detail, 'product_type_id') ?: 'onbekend' }}
+                                        @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ data_get($detail, 'product_type_id') }}@else Product onbekend @endif
                                         · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cyclus' : 'Opbrengst niet beschikbaar' }}
                                         · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cyclus' : 'Cyclustijd onbekend' }}
                                         · {{ count(data_get($detail, 'heads', [])) }} heads
@@ -191,7 +191,7 @@
                             @endphp
                             <div class="pi-building">
                                 <div>
-                                    <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     <div class="pi-building-info">Schematic ID: {{ data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', '—')) }}</div>
                                 </div>
                                 <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
@@ -210,7 +210,7 @@
                                 }
                             @endphp
                             <div class="pi-building">
-                                <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                 <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
                             </div>
                         @endforeach
@@ -220,7 +220,7 @@
                         <div class="pi-building-title">Overige installaties</div>
                         @foreach($otherPins as $pin)
                             <div class="pi-building">
-                                <div class="pi-building-name">{{ $pin['_display_name'] }}</div>
+                                <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                 <div class="pi-building-right">Type ID {{ $pin['_type_id'] }}</div>
                             </div>
                         @endforeach
