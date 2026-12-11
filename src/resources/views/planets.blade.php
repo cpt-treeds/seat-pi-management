@@ -35,6 +35,9 @@
 <style>
 .pi-wrap{color:#dce5eb;background:#0b1116;border:1px solid #263640;border-radius:10px;padding:16px}
 .pi-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:13px;border-bottom:1px solid #2a3942;margin-bottom:15px}
+.pi-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#121d24;border:1px solid #2b3c46;padding:10px 12px;border-radius:7px;margin-bottom:15px}
+.pi-filter label{font-size:11px;color:#a8b8c1;margin:0}.pi-filter select{background:#0b1319;color:#e4edf2;border:1px solid #3b505c;border-radius:5px;padding:7px 10px;min-width:220px}.pi-filter button,.pi-filter a{padding:7px 12px;border-radius:5px;font-size:11px;text-decoration:none}
+.pi-filter button{background:#176b73;border:1px solid #24848a;color:white}.pi-filter a{background:#263640;color:#c4d1d8}
 .pi-title{font-size:20px;font-weight:700;color:#f4f7f9}.pi-sub{font-size:12px;color:#91a1ab;margin-top:3px}
 .pi-char{margin:0 0 18px}.pi-char-head{padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px 7px 0 0}
 .pi-char-name{font-weight:700;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px}.pi-eve-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;border-radius:5px;background:#0a1116;border:1px solid #344650;padding:2px}.pi-eve-icon.sm{width:34px;height:34px}.pi-eve-icon.portrait{width:48px;height:48px;border-radius:50%}.pi-planet-orb{width:46px;height:46px;display:inline-block;flex:none;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:radial-gradient(circle at 32% 28%,#c9b8a0 0%,#826f5a 22%,#493e37 52%,#151b20 76%)}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
@@ -63,6 +66,22 @@
         </div>
         <span class="pi-pill">{{ $planets->total() }} planeten</span>
     </div>
+
+    <form class="pi-filter" method="GET" action="{{ route('seatpi::planets') }}">
+        <label for="pi-character-filter"><i class="fa fa-user"></i> Bekijk karakter</label>
+        <select id="pi-character-filter" name="character_id" onchange="this.form.submit()">
+            <option value="">Alle gekoppelde karakters</option>
+            @foreach($characters as $characterOption)
+                <option value="{{ $characterOption->character_id }}" {{ (int) $selectedCharacterId === (int) $characterOption->character_id ? 'selected' : '' }}>
+                    {{ $characterOption->character_name }}
+                </option>
+            @endforeach
+        </select>
+        <button type="submit"><i class="fa fa-filter"></i> Tonen</button>
+        @if($selectedCharacterId)
+            <a href="{{ route('seatpi::planets') }}"><i class="fa fa-times"></i> Filter wissen</a>
+        @endif
+    </form>
 
     @forelse($planetGroups as $characterId => $characterPlanets)
         @php
@@ -128,7 +147,7 @@
                     <div class="pi-planet-head">
                         <div>
                             <div style="display:flex;align-items:center;gap:10px"><span class="pi-planet-orb" aria-hidden="true"></span><div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div></div>
-                            <div class="pi-planet-meta">System {{ $planet->solar_system_id ?: '—' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
+                            <div class="pi-planet-meta"><i class="fa fa-map-marker"></i> {{ $planet->solar_system_name ?: 'Onbekend systeem' }}{{ $planet->solar_system_id ? ' (' . $planet->solar_system_id . ')' : '' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
                         <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
                     </div>
