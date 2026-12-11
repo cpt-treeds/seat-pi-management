@@ -12,7 +12,7 @@ class SettingsController extends Controller
 {
     private const PROVIDERS = ['janice' => 'Janice', 'esi' => 'EVE ESI'];
     private const HUBS = ['jita' => 'Jita (The Forge)', 'amarr' => 'Amarr'];
-    private const METHODS = ['sell' => 'Sell price (5-day median)', 'buy' => 'Buy price (5-day median)'];
+    private const METHODS = ['sell' => 'Sell price (5-day median)', 'buy' => 'Buy price (5-day median)', 'average' => 'ESI Average Price', 'adjusted' => 'ESI Adjusted Price'];
     private const FALLBACKS = ['none' => 'No fallback', 'esi_average' => 'ESI Average Price', 'esi_adjusted' => 'ESI Adjusted Price', 'janice' => 'Janice'];
 
     private function setting(string $key, string $default): string
