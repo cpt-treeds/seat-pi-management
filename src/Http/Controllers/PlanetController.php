@@ -46,10 +46,26 @@ class PlanetController extends Controller
             $query->where('alliance_id', $request->integer('alliance_id'));
         }
 
+        $paginatedPlanets = $query->orderBy('character_id')->orderBy('planet_id')->paginate(50)->withQueryString();
+        $typeIds = [];
+        foreach ($paginatedPlanets as $planet) {
+            foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
+                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                    $typeId = (int) data_get($item, 'type_id', 0);
+                    if ($typeId > 0) $typeIds[] = $typeId;
+                }
+            }
+        }
+        $marketPrices = \\EveScout\\SeatPi\\Models\\MarketPrice::query()
+            ->whereIn('type_id', array_values(array_unique($typeIds)))
+            ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
+            ->keyBy('type_id');
+
         return view('seat-pi::planets', [
-            'planets' => $query->orderBy('character_id')->orderBy('planet_id')->paginate(50)->withQueryString(),
+            'planets' => $paginatedPlanets,
             'characters' => $characters,
             'selectedCharacterId' => $selectedCharacterId,
+            'marketPrices' => $marketPrices,
         ]);
     }
 }
