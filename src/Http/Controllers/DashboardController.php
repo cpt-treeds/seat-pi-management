@@ -62,6 +62,7 @@ class DashboardController extends Controller
         $estimatedDailyValue = 0.0;
         $storedInventoryValue = 0.0;
         $extractorCount = 0;
+        $planetsNeedRestart = 0;
         $expiredExtractors = 0;
         $expiringSoon = 0;
 
@@ -77,6 +78,7 @@ class DashboardController extends Controller
                 'remaining_value' => 0.0,
                 'daily_value' => 0.0,
                 'inventory_value' => 0.0,
+                'needs_restart' => false,
             ];
 
             foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
@@ -120,6 +122,9 @@ class DashboardController extends Controller
                     $expiredExtractors++;
                 } elseif ($remainingSeconds !== null && $remainingSeconds <= $alertSeconds) {
                     $expiringSoon++;
+                }
+                if ($remainingSeconds !== null && $remainingSeconds <= $alertSeconds) {
+                    $summary['needs_restart'] = true;
                 }
 
                 $cycleTime = (int) data_get($details, 'cycle_time', 0);
@@ -168,6 +173,9 @@ class DashboardController extends Controller
 
             }
 
+            if ($summary['needs_restart']) {
+                $planetsNeedRestart++;
+            }
             $planetSummaries[] = $summary;
         }
 
@@ -192,6 +200,7 @@ class DashboardController extends Controller
 
         $planets = $planetRows->count();
         $activeExtractors = max(0, $extractorCount - $expiredExtractors);
+        $estimatedTotalValue = $estimatedRemainingValue + $storedInventoryValue;
 
         return view('seat-pi::dashboard', compact(
             'characters',
@@ -203,6 +212,8 @@ class DashboardController extends Controller
             'activeExtractors',
             'expiredExtractors',
             'expiringSoon',
+            'planetsNeedRestart',
+            'estimatedTotalValue',
             'estimatedRemainingValue',
             'estimatedDailyValue',
             'storedInventoryValue',
