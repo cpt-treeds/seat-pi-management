@@ -1,14 +1,14 @@
 <?php
 
-namespace EveScout\\SeatPi;
+namespace EveScout\SeatPi;
 
-use EveScout\\SeatPi\\Console\\EnrollPiCharactersCommand;
-use EveScout\\SeatPi\\Console\\RefreshPricesCommand;
-use EveScout\\SeatPi\\Console\\SyncPiCommand;
-use EveScout\\SeatPi\\Services\\DiscordNotifier;
-use EveScout\\SeatPi\\Services\\EsiPiClient;
-use EveScout\\SeatPi\\Services\\SeatTokenResolver;
-use Illuminate\\Support\\ServiceProvider;
+use EveScout\SeatPi\Console\EnrollPiCharactersCommand;
+use EveScout\SeatPi\Console\RefreshPricesCommand;
+use EveScout\SeatPi\Console\SyncPiCommand;
+use EveScout\SeatPi\Services\DiscordNotifier;
+use EveScout\SeatPi\Services\EsiPiClient;
+use EveScout\SeatPi\Services\SeatTokenResolver;
+use Illuminate\Support\ServiceProvider;
 
 class SeatPiServiceProvider extends ServiceProvider
 {
