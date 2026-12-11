@@ -19,6 +19,21 @@ Corporation/alliance reporting is limited to the opted-in characters owned by th
 current SeAT account. ESI does not provide a complete PI inventory or production
 ledger, so manually recorded stock remains separate from the ESI colony layout.
 
+## Standalone Docker Compose
+
+A separate, self-contained SeAT 5 stack is included for testing or running this plugin without an existing SeAT installation. It starts the official SeAT application, MariaDB and Redis, and mounts this repository as a local SeAT package.
+
+See [docker/README.md](docker/README.md) for requirements, setup, EVE SSO configuration, migrations, commands, backups and troubleshooting.
+
+Quick start from the repository root:
+
+```bash
+chmod +x docker/install.sh
+./docker/install.sh
+```
+
+This creates a local `.env` with generated secrets and starts the stack. The default web binding is `127.0.0.1:8080`. This stack has its own persistent database and storage volumes and does not connect to an existing SeAT deployment.
+
 ## Docker development
 
 For local development in the official SeAT Docker repository, follow
