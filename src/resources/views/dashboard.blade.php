@@ -18,15 +18,7 @@
 </style>
 
 <div class="pi-overview">
-    <form method="GET" action="/seat-pi" class="pi-price-source">
-        <label for="pi-price-source"><i class="fa fa-line-chart"></i> Price source</label>
-        <select id="pi-price-source" name="price_source" class="form-control" style="max-width:240px" onchange="this.form.submit()">
-            @foreach($priceSources as $sourceKey => $sourceLabel)
-                <option value="{{ $sourceKey }}" @selected($selectedPriceSource === $sourceKey)>{{ $sourceLabel }}</option>
-            @endforeach
-        </select>
-        <noscript><button type="submit" class="btn btn-primary btn-sm">Apply</button></noscript>
-    </form>
+    <p class="text-muted">Price source: {{ $priceSources[$selectedPriceSource] }}. The default is configured in PI Settings.</p>
     <div class="row">
         @foreach ([
             ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
@@ -43,6 +35,7 @@
         @endforeach
     </div>
 
+    @if($canViewFinance)
     <div class="row">
         <div class="col-lg-3 col-sm-6">
             <div class="info-box">
@@ -105,6 +98,8 @@
             </div>
         </div>
     </div>
+
+    @endif
 
     <style>
         .pi-product-type{display:inline-flex;align-items:center;gap:8px;min-height:32px}
@@ -233,10 +228,14 @@
         </div>
     </div>
 
+    @if($canViewFinance)
     <p class="text-muted">
         Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
         Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Selected price source: {{ $priceSources[$selectedPriceSource] }}. Janice uses five-day median sell prices; missing Janice quotes are excluded rather than silently substituted. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
         Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
     </p>
+    @else
+        <p class="text-muted">Financial valuations are hidden. Contact an administrator to request the PI Finance permission.</p>
+    @endif
 </div>
 @stop
