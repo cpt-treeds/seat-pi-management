@@ -2,6 +2,7 @@
 
 namespace EveScout\SeatPi\Http\Controllers;
 
+use EveScout\SeatPi\Models\PiCharacter;
 use EveScout\SeatPi\Models\Planet;
 use EveScout\SeatPi\Models\StockLedger;
 use Illuminate\Http\Request;
@@ -19,6 +20,14 @@ class StockController extends Controller
             'quantity_delta' => ['required', 'integer', 'not_in:0'],
             'reference' => ['nullable', 'string', 'max:255'],
         ])->validate();
+
+        $ownsCharacter = PiCharacter::query()
+            ->where('character_id', $data['character_id'])
+            ->where('user_id', $request->user()->getAuthIdentifier())
+            ->where('opted_in', true)
+            ->exists();
+
+        abort_unless($ownsCharacter, 404, 'The selected colony was not found.');
 
         $planetExists = Planet::query()
             ->where('character_id', $data['character_id'])
