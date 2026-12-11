@@ -9,8 +9,14 @@
         <ul class="nav nav-tabs">
             <li><a href="{{ route('seatpi::dashboard') }}">Overview</a></li>
             <li><a href="{{ route('seatpi::planets') }}">Planets</a></li>
+            @can('seat-pi.settings')
+                <li><a href="{{ route('seatpi::settings') }}">Settings</a></li>
+            @endcan
         </ul>
         <div class="tab-content" style="padding-top: 15px">
+            @if(session('success'))
+                <div class="alert alert-success">{{ session('success') }}</div>
+            @endif
             @yield('pi-content')
         </div>
     </div>
