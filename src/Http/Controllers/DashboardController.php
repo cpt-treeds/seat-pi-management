@@ -82,7 +82,7 @@ class DashboardController extends Controller
 
         $marketPrices = MarketPrice::query()
             ->whereIn('type_id', array_values(array_unique($typeIds)))
-            ->get(['type_id', 'average_price', 'adjusted_price', 'janice_amarr_price', 'janice_jita_price', 'price_updated_at'])
+            ->get(['type_id', 'average_price', 'adjusted_price', 'janice_amarr_price', 'janice_jita_price', 'janice_amarr_buy_price', 'janice_jita_buy_price', 'price_updated_at'])
             ->keyBy('type_id');
 
         // Cache official EVE SDE item volumes so stored PI can be converted to cargo m³.
