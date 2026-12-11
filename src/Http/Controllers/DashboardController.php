@@ -22,7 +22,8 @@ class DashboardController extends Controller
             'esi_average' => 'ESI Average Price',
             'esi_adjusted' => 'ESI Adjusted Price',
         ];
-        $selectedPriceSource = (string) $request->query('price_source', 'janice_amarr');
+        $selectedPriceSource = (string) DB::table('seat_pi_settings')->where('key', 'price_source')->value('value');
+        $selectedPriceSource = $selectedPriceSource ?: 'janice_amarr';
         if (!array_key_exists($selectedPriceSource, $priceSources)) {
             $selectedPriceSource = 'janice_amarr';
         }
@@ -32,6 +33,7 @@ class DashboardController extends Controller
             'esi_average' => 'average_price',
             'esi_adjusted' => 'adjusted_price',
         ][$selectedPriceSource];
+        $canViewFinance = $request->user()->can('seat-pi.finance');
         $userId = auth()->user()->getAuthIdentifier();
         $ownedCharacters = PiCharacter::query()
             ->where('user_id', $userId)
@@ -285,7 +287,8 @@ class DashboardController extends Controller
             'extractorRows',
             'planetSummaries',
             'priceSources',
-            'selectedPriceSource'
+            'selectedPriceSource',
+            'canViewFinance'
         ));
     }
 }

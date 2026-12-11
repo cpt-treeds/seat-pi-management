@@ -18,15 +18,7 @@
 </style>
 
 <div class="pi-overview">
-    <form method="GET" action="/seat-pi" class="pi-price-source">
-        <label for="pi-price-source"><i class="fa fa-line-chart"></i> Price source</label>
-        <select id="pi-price-source" name="price_source" class="form-control" style="max-width:240px" onchange="this.form.submit()">
-            @foreach($priceSources as $sourceKey => $sourceLabel)
-                <option value="{{ $sourceKey }}" @selected($selectedPriceSource === $sourceKey)>{{ $sourceLabel }}</option>
-            @endforeach
-        </select>
-        <noscript><button type="submit" class="btn btn-primary btn-sm">Apply</button></noscript>
-    </form>
+    <p class="text-muted">Price source: {{ $priceSources[$selectedPriceSource] }}. The default is configured in PI Settings.</p>
     <div class="row">
         @foreach ([
             ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
@@ -43,6 +35,7 @@
         @endforeach
     </div>
 
+    @if($canViewFinance)
     <div class="row">
         <div class="col-lg-3 col-sm-6">
             <div class="info-box">
@@ -106,6 +99,8 @@
         </div>
     </div>
 
+    @endif
+
     <style>
         .pi-product-type{display:inline-flex;align-items:center;gap:8px;min-height:32px}
         .pi-product-icon{width:32px;height:32px;object-fit:contain;border:1px solid rgba(140,160,175,.25);border-radius:4px;background:#111820}
@@ -125,7 +120,7 @@
         </div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>System</th><th>Product type</th><th>Time remaining</th><th>Estimated remaining output</th><th>Estimated value</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>System</th><th>Product type</th><th>Time remaining</th><th>Estimated remaining output</th>@if($canViewFinance)<th>Estimated value</th>@endif</tr></thead>
                 <tbody>
                 @forelse($extractorRows as $extractor)
                     <tr>
@@ -164,6 +159,7 @@
                             @endif
                         </td>
                         <td>{{ $extractor['remaining_quantity'] > 0 ? number_format($extractor['remaining_quantity']) : '—' }}</td>
+                        @if($canViewFinance)
                         <td>
                             @if($extractor['price_available'])
                                 {{ number_format($extractor['remaining_value'], 0, ',', '.') }} ISK
@@ -171,6 +167,7 @@
                                 <span class="text-muted">Price unavailable</span>
                             @endif
                         </td>
+                        @endif
                     </tr>
                 @empty
                     <tr><td colspan="7">No extractor programs found in the synchronized colony data.</td></tr>
@@ -187,7 +184,7 @@
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored units</th><th>Stored volume</th><th>Stored inventory value</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th>@if($canViewFinance)<th>Remaining extractor value</th>@endif<th>Stored units</th><th>Stored volume</th>@if($canViewFinance)<th>Stored inventory value</th>@endif</tr></thead>
                 <tbody>
                 @forelse($planetSummaries as $planet)
                     <tr>
@@ -204,13 +201,13 @@
                                 <span class="text-muted">No expiry reported</span>
                             @endif
                         </td>
-                        <td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>
+                        @if($canViewFinance)<td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>@endif
                         <td>{{ number_format($planet['inventory_quantity'], 0, ',', '.') }}</td>
                         <td>{{ number_format($planet['inventory_volume'], 2, ',', '.') }} m³</td>
-                        <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
+                        @if($canViewFinance)<td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>@endif
                     </tr>
                 @empty
-                    <tr><td colspan="10">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                    <tr><td colspan="{{ $canViewFinance ? 10 : 8 }}">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -233,10 +230,14 @@
         </div>
     </div>
 
+    @if($canViewFinance)
     <p class="text-muted">
         Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
         Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Selected price source: {{ $priceSources[$selectedPriceSource] }}. Janice uses five-day median sell prices; missing Janice quotes are excluded rather than silently substituted. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
         Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
     </p>
+    @else
+        <p class="text-muted">Financial valuations are hidden. Contact an administrator to request the PI Finance permission.</p>
+    @endif
 </div>
 @stop
