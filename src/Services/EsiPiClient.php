@@ -39,7 +39,7 @@ class EsiPiClient
             '/universe/ids/',
             [],
             null,
-            ['names' => [$name]]
+            [$name]
         );
 
         foreach ($result['systems'] ?? [] as $system) {
