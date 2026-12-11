@@ -9,7 +9,6 @@ use EveScout\SeatPi\Database\Seeders\PiScheduleSeeder;
 use EveScout\SeatPi\Services\DiscordNotifier;
 use EveScout\SeatPi\Services\EsiPiClient;
 use EveScout\SeatPi\Services\SeatTokenResolver;
-use Illuminate\Support\ServiceProvider;
 use Seat\Services\AbstractSeatPlugin;
 
 class SeatPiServiceProvider extends AbstractSeatPlugin
