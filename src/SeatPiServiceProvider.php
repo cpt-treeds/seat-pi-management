@@ -21,7 +21,7 @@ class SeatPiServiceProvider extends AbstractSeatPlugin
         $this->registerPermissions(__DIR__ . '/Config/Permissions/seat-pi.php', 'seat-pi');
         $this->registerDatabaseSeeders(PiScheduleSeeder::class);
 
-        $this->app->bind(EsiPiClient::class);
+        $this->app->bind(EsiPiClient::class);\n        $this->app->singleton(JanicePriceProvider::class);
         $this->app->bind(SeatTokenResolver::class);
         $this->app->singleton(DiscordNotifier::class);
     }
