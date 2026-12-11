@@ -11,10 +11,11 @@ Route::middleware(['web', 'auth'])
     ->name('seatpi::')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])
+            ->middleware('can:seat-pi.view')
             ->name('dashboard');
 
         Route::get('/planets', [PlanetController::class, 'index'])
-            ->middleware('can:seat-pi.planets')
+            ->middleware('can:seat-pi.view')
             ->name('planets');
 
         Route::get('/settings', [SettingsController::class, 'index'])
@@ -26,6 +27,6 @@ Route::middleware(['web', 'auth'])
             ->name('settings.update');
 
         Route::post('/stock', [StockController::class, 'store'])
-            ->middleware('can:seat-pi.stock')
+            ->middleware('can:seat-pi.manage')
             ->name('stock.store');
     });

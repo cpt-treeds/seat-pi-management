@@ -18,11 +18,7 @@
 </style>
 
 <div class="pi-overview">
-
-    @if($canViewFinance)
     <p class="text-muted">Price source: {{ $priceSources[$selectedPriceSource] }}. The default is configured in PI Settings.</p>
-    @endif
-    @if($canViewOverview)
     <div class="row">
         @foreach ([
             ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
@@ -38,7 +34,6 @@
         </div>
         @endforeach
     </div>
-    @endif
 
     @if($canViewFinance)
     <div class="row">
@@ -111,7 +106,6 @@
         .pi-product-icon{width:32px;height:32px;object-fit:contain;border:1px solid rgba(140,160,175,.25);border-radius:4px;background:#111820}
     </style>
 
-    @if($canViewExtractors)
     @if($expiredExtractors > 0)
         <div class="alert alert-danger">
             <i class="fa fa-exclamation-triangle"></i>
@@ -185,9 +179,7 @@
             Remaining output is an estimate using complete cycles before the ESI expiry timestamp. Actual output can differ; extractor heads, depletion, downtime and interrupted programs are not simulated.
         </div>
     </div>
-    @endif
 
-    @if($canViewOverview)
     <div class="box box-info">
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
@@ -222,9 +214,6 @@
         </div>
     </div>
 
-    @endif
-
-    @if($canViewStock)
     <div class="box box-default">
         <div class="box-header with-border"><h3 class="box-title">Recorded stock movements by PI tier</h3></div>
         <div class="box-body table-responsive">
@@ -240,7 +229,6 @@
             </table>
         </div>
     </div>
-    @endif
 
     @if($canViewFinance)
     <p class="text-muted">
