@@ -135,6 +135,31 @@
                         }
                     }
 
+                    // Aggregate actual contents reported by ESI across all pins on this planet.
+                    // These are stored items only; extractor output and in-progress jobs are not inventory.
+                    $stockByType = [];
+                    foreach ($pins as $stockPin) {
+                        foreach ((array) data_get($stockPin, 'contents', []) as $stockItem) {
+                            $stockTypeId = (int) data_get($stockItem, 'type_id', 0);
+                            $stockQuantity = (int) data_get($stockItem, 'amount', data_get($stockItem, 'quantity', 0));
+                            if ($stockTypeId > 0 && $stockQuantity > 0) {
+                                $stockByType[$stockTypeId] = ($stockByType[$stockTypeId] ?? 0) + $stockQuantity;
+                            }
+                        }
+                    }
+                    $planetEstimatedValue = 0.0;
+                    $valuedItems = [];
+                    foreach ($stockByType as $stockTypeId => $stockQuantity) {
+                        $priceRow = $marketPrices->get($stockTypeId);
+                        $unitPrice = $priceRow ? ($priceRow->average_price ?: $priceRow->adjusted_price) : null;
+                        if ($unitPrice !== null && (float) $unitPrice > 0) {
+                            $lineValue = $stockQuantity * (float) $unitPrice;
+                            $planetEstimatedValue += $lineValue;
+                            $valuedItems[] = ['type_id' => $stockTypeId, 'quantity' => $stockQuantity, 'unit_price' => (float) $unitPrice, 'total' => $lineValue];
+                        } else {
+                            $valuedItems[] = ['type_id' => $stockTypeId, 'quantity' => $stockQuantity, 'unit_price' => null, 'total' => null];
+                        }
+                    }
                     usort($expiries, function ($a, $b) { return $a->timestamp <=> $b->timestamp; });
                     $nextExpiry = count($expiries) ? $expiries[0] : null;
                     $expiryStatus = !$nextExpiry ? 'Geen eindtijd van ESI' : ($nextExpiry->isPast() ? 'Verlopen' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'Bijna klaar' : 'Actief'));
@@ -154,11 +179,26 @@
 
                     <div class="pi-grid">
                         <div class="pi-metric"><div class="pi-metric-label">Gebouwen / pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Geschatte voorraadwaarde</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Extractors</div><div class="pi-metric-value">{{ count($extractors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Processors</div><div class="pi-metric-value">{{ count($processors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Opslag / launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Volgende extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
                     </div>
+
+                    @if(count($stockByType))
+                        <div class="pi-building-title"><i class="fa fa-coins"></i> Voorraad en geschatte waarde</div>
+                        @foreach($valuedItems as $item)
+                            <div class="pi-building">
+                                <div style="display:flex;align-items:center;gap:9px">
+                                    <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
+                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} stuks · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else prijs niet beschikbaar @endif</div></div>
+                                </div>
+                                <div class="pi-building-right">@if($item['total'] !== null)<strong>{{ number_format($item['total'], 0, ',', '.') }} ISK</strong>@else —@endif</div>
+                            </div>
+                        @endforeach
+                        <div class="pi-foot">Waarde is gebaseerd op ESI-gemiddelde prijs (of adjusted price als gemiddelde ontbreekt). Dit is een indicatie, geen gegarandeerde verkoopopbrengst.</div>
+                    @endif
 
                     @if(count($extractors))
                         <div class="pi-building-title"><i class="fa fa-crosshairs"></i> Extractors · aandacht voor eindtijd en opbrengst</div>
@@ -252,8 +292,7 @@
     @endforelse
 
     <div class="pi-foot">
-        Extractorstatus en cyclustijden komen uit de ESI-pinvelden. Productnamen worden nog als type-ID getoond.
-        Ontbrekende waarden worden niet geschat. Laatste sync: {{ now()->format('d-m-Y H:i') }}.
+        Voorraadwaarde omvat alleen aantallen die ESI in de planeet-layout teruggeeft; lopende productie en niet-gerapporteerde voorraad zijn niet inbegrepen. Prijzen worden bijgewerkt via <code>seat:pi:prices</code>. Laatste sync: {{ now()->format('d-m-Y H:i') }}.
     </div>
     <div class="text-center" style="padding-top:14px">{{ $planets->links() }}</div>
 </div>
