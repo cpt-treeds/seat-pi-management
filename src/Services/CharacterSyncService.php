@@ -14,11 +14,20 @@ class CharacterSyncService
     {
         $colonies = $this->esi->planets($character->character_id, $token);
         $seen = [];
+        $systemNames = [];
 
         foreach ($colonies as $colony) {
             $planetId = (int) $colony['planet_id'];
             $seen[] = $planetId;
             $layout = $this->esi->planet($character->character_id, $planetId, $token);
+            $solarSystemId = (int) ($colony['solar_system_id'] ?? 0);
+            if ($solarSystemId && !array_key_exists($solarSystemId, $systemNames)) {
+                try {
+                    $systemNames[$solarSystemId] = $this->esi->solarSystem($solarSystemId)['name'] ?? null;
+                } catch (\\Throwable $e) {
+                    $systemNames[$solarSystemId] = null;
+                }
+            }
 
             Planet::updateOrCreate(
                 ['character_id' => $character->character_id, 'planet_id' => $planetId],
@@ -26,7 +35,8 @@ class CharacterSyncService
                     'corporation_id' => $character->corporation_id,
                     'alliance_id' => $character->alliance_id,
                     'planet_type' => $colony['planet_type'] ?? null,
-                    'solar_system_id' => $colony['solar_system_id'] ?? null,
+                    'solar_system_id' => $solarSystemId ?: null,
+                    'solar_system_name' => $systemNames[$solarSystemId] ?? null,
                     'upgrade_level' => $colony['upgrade_level'] ?? null,
                     'num_pins' => $colony['num_pins'] ?? null,
                     'owner_id' => $colony['owner_id'] ?? $character->character_id,
