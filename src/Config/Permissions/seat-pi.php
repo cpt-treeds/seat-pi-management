@@ -1,24 +1,14 @@
 <?php
 
 return [
-    'overview' => [
-        'label' => 'seat-pi::permissions.overview_label',
-        'description' => 'seat-pi::permissions.overview_description',
+    'view' => [
+        'label' => 'seat-pi::permissions.view_label',
+        'description' => 'seat-pi::permissions.view_description',
         'division' => 'industrial',
     ],
-    'planets' => [
-        'label' => 'seat-pi::permissions.planets_label',
-        'description' => 'seat-pi::permissions.planets_description',
-        'division' => 'industrial',
-    ],
-    'extractors' => [
-        'label' => 'seat-pi::permissions.extractors_label',
-        'description' => 'seat-pi::permissions.extractors_description',
-        'division' => 'industrial',
-    ],
-    'stock' => [
-        'label' => 'seat-pi::permissions.stock_label',
-        'description' => 'seat-pi::permissions.stock_description',
+    'manage' => [
+        'label' => 'seat-pi::permissions.manage_label',
+        'description' => 'seat-pi::permissions.manage_description',
         'division' => 'industrial',
     ],
     'finance' => [
