@@ -224,7 +224,7 @@
 
     <p class="text-muted">
         Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
-        Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Values use ESI average price, falling back to adjusted price. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
+        Stored cargo volume uses official EVE SDE item volumes; unknown item volumes are excluded. Values use Janice five-day median sell prices when configured, falling back to ESI average and adjusted prices. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
         Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
     </p>
 </div>
