@@ -16,23 +16,31 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $priceSources = [
-            'janice_amarr' => 'Janice Amarr',
-            'janice_jita' => 'Janice Jita',
-            'esi_average' => 'ESI Average Price',
-            'esi_adjusted' => 'ESI Adjusted Price',
-        ];
-        $selectedPriceSource = (string) DB::table('seat_pi_settings')->where('key', 'price_source')->value('value');
-        $selectedPriceSource = $selectedPriceSource ?: 'janice_amarr';
-        if (!array_key_exists($selectedPriceSource, $priceSources)) {
-            $selectedPriceSource = 'janice_amarr';
-        }
-        $selectedPriceColumn = [
-            'janice_amarr' => 'janice_amarr_price',
-            'janice_jita' => 'janice_jita_price',
+        $provider = (string) DB::table('seat_pi_settings')->where('key', 'price_provider')->value('value') ?: 'janice';
+        $marketHub = (string) DB::table('seat_pi_settings')->where('key', 'market_hub')->value('value') ?: 'jita';
+        $priceMethod = (string) DB::table('seat_pi_settings')->where('key', 'price_method')->value('value') ?: 'sell';
+        $fallbackProvider = (string) DB::table('seat_pi_settings')->where('key', 'fallback_provider')->value('value') ?: 'esi_average';
+
+        $janiceColumn = 'janice_' . ($marketHub === 'amarr' ? 'amarr' : 'jita') . ($priceMethod === 'buy' ? '_buy_price' : '_price');
+        $selectedPriceColumn = $provider === 'esi'
+            ? ($priceMethod === 'adjusted' ? 'adjusted_price' : 'average_price')
+            : $janiceColumn;
+        $fallbackColumn = [
+            'none' => null,
             'esi_average' => 'average_price',
             'esi_adjusted' => 'adjusted_price',
-        ][$selectedPriceSource];
+            'janice' => $janiceColumn,
+        ][$fallbackProvider] ?? null;
+        $selectedPriceSource = 'configured';
+        $providerLabel = $provider === 'janice' ? 'Janice ' . ucfirst($marketHub) . ' (' . $priceMethod . ')' : 'EVE ESI ' . ($priceMethod === 'adjusted' ? 'Adjusted' : 'Average');
+        $priceSources = ['configured' => $providerLabel];
+        $priceFor = function ($row) use ($selectedPriceColumn, $fallbackColumn) {
+            $primary = $row ? (float) ($row->{$selectedPriceColumn} ?? 0) : 0.0;
+            if ($primary > 0) {
+                return $primary;
+            }
+            return $fallbackColumn && $row ? (float) ($row->{$fallbackColumn} ?? 0) : 0.0;
+        };
         $canViewFinance = $request->user()->can('seat-pi.finance');
         $userId = auth()->user()->getAuthIdentifier();
         $ownedCharacters = PiCharacter::query()
@@ -74,7 +82,7 @@ class DashboardController extends Controller
 
         $marketPrices = MarketPrice::query()
             ->whereIn('type_id', array_values(array_unique($typeIds)))
-            ->get(['type_id', 'average_price', 'adjusted_price', 'janice_amarr_price', 'janice_jita_price', 'price_updated_at'])
+            ->get(['type_id', 'average_price', 'adjusted_price', 'janice_amarr_price', 'janice_jita_price', 'janice_amarr_buy_price', 'janice_jita_buy_price', 'price_updated_at'])
             ->keyBy('type_id');
 
         // Cache official EVE SDE item volumes so stored PI can be converted to cargo m³.
@@ -152,9 +160,7 @@ class DashboardController extends Controller
                     }
 
                     $stockPrice = $marketPrices->get($typeId);
-                    $stockUnitPrice = $stockPrice
-                        ? (float) ($stockPrice->{$selectedPriceColumn} ?? 0)
-                        : 0.0;
+                    $stockUnitPrice = $priceFor($stockPrice);
                     if ($typeId > 0 && $quantity > 0 && $stockUnitPrice > 0) {
                         $summary['inventory_value'] += $quantity * $stockUnitPrice;
                         $storedInventoryValue += $quantity * $stockUnitPrice;
@@ -196,9 +202,7 @@ class DashboardController extends Controller
                 $quantityPerCycle = (float) data_get($details, 'qty_per_cycle', 0);
                 $productTypeId = (int) data_get($details, 'product_type_id', 0);
                 $priceRow = $productTypeId > 0 ? $marketPrices->get($productTypeId) : null;
-                $unitPrice = $priceRow
-                    ? (float) ($priceRow->{$selectedPriceColumn} ?? 0)
-                    : 0.0;
+                $unitPrice = $priceFor($priceRow);
 
                 $remainingQuantity = 0;
                 $remainingValue = 0.0;
