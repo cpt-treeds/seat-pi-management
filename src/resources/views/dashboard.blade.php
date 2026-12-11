@@ -120,7 +120,7 @@
         </div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>System</th><th>Product type</th><th>Time remaining</th><th>Estimated remaining output</th><th>Estimated value</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>System</th><th>Product type</th><th>Time remaining</th><th>Estimated remaining output</th>@if($canViewFinance)<th>Estimated value</th>@endif</tr></thead>
                 <tbody>
                 @forelse($extractorRows as $extractor)
                     <tr>
@@ -159,6 +159,7 @@
                             @endif
                         </td>
                         <td>{{ $extractor['remaining_quantity'] > 0 ? number_format($extractor['remaining_quantity']) : '—' }}</td>
+                        @if($canViewFinance)
                         <td>
                             @if($extractor['price_available'])
                                 {{ number_format($extractor['remaining_value'], 0, ',', '.') }} ISK
@@ -166,6 +167,7 @@
                                 <span class="text-muted">Price unavailable</span>
                             @endif
                         </td>
+                        @endif
                     </tr>
                 @empty
                     <tr><td colspan="7">No extractor programs found in the synchronized colony data.</td></tr>
@@ -182,7 +184,7 @@
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored units</th><th>Stored volume</th><th>Stored inventory value</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th>@if($canViewFinance)<th>Remaining extractor value</th>@endif<th>Stored units</th><th>Stored volume</th>@if($canViewFinance)<th>Stored inventory value</th>@endif</tr></thead>
                 <tbody>
                 @forelse($planetSummaries as $planet)
                     <tr>
@@ -199,13 +201,13 @@
                                 <span class="text-muted">No expiry reported</span>
                             @endif
                         </td>
-                        <td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>
+                        @if($canViewFinance)<td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>@endif
                         <td>{{ number_format($planet['inventory_quantity'], 0, ',', '.') }}</td>
                         <td>{{ number_format($planet['inventory_volume'], 2, ',', '.') }} m³</td>
-                        <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
+                        @if($canViewFinance)<td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>@endif
                     </tr>
                 @empty
-                    <tr><td colspan="10">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                    <tr><td colspan="{{ $canViewFinance ? 10 : 8 }}">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
                 @endforelse
                 </tbody>
             </table>
