@@ -10,11 +10,20 @@ class PlanetController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Planet::where('is_present', true);
+        $userId = $request->user()->getAuthIdentifier();
+        $ownedCharacterIds = \EveScout\SeatPi\Models\PiCharacter::query()
+            ->where('user_id', $userId)
+            ->where('opted_in', true)
+            ->select('character_id');
+
+        $query = Planet::query()
+            ->where('is_present', true)
+            ->whereIn('character_id', $ownedCharacterIds);
+
         if ($request->filled('corporation_id')) $query->where('corporation_id', $request->integer('corporation_id'));
         if ($request->filled('alliance_id')) $query->where('alliance_id', $request->integer('alliance_id'));
         if ($request->filled('character_id')) $query->where('character_id', $request->integer('character_id'));
 
-        return view('seat-pi::planets', ['planets' => $query->paginate(50)]);
+        return view('seat-pi::planets', ['planets' => $query->orderBy('character_id')->orderBy('planet_id')->paginate(50)]);
     }
 }
