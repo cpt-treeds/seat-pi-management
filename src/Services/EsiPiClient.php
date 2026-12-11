@@ -2,78 +2,113 @@
 
 namespace EveScout\SeatPi\Services;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Seat\Eveapi\Models\RefreshToken;
+use Seat\Services\Contracts\EsiClient;
+use Seat\Services\Contracts\EsiResponse;
+use Throwable;
 
 class EsiPiClient
 {
-    private Client $http;
+    private const COMPATIBILITY_DATE = '2025-07-20';
 
-    public function __construct()
+    public function planets(int $characterId, RefreshToken $token): array
     {
-        $this->http = new Client([
-            'base_uri' => rtrim(config('seat-pi.esi_base_url'), '/') . '/',
-            'timeout' => 25,
-            'headers' => [
-                'Accept' => 'application/json',
-                'User-Agent' => config('seat-pi.esi_user_agent'),
-            ],
-        ]);
+        return $this->request(
+            'get',
+            '/characters/{character_id}/planets/',
+            ['character_id' => $characterId],
+            $token
+        );
     }
 
-    /**
-     * Caller must pass a SeAT-managed, valid access token for this character.
-     * Token refresh and credential storage remain SeAT's responsibility.
-     */
-    public function get(string $path, ?string $accessToken = null): array
+    public function planet(int $characterId, int $planetId, RefreshToken $token): array
     {
-        $headers = ['X-Compatibility-Date' => '2025-11-04'];
-        if ($accessToken) {
-            $headers['Authorization'] = 'Bearer ' . $accessToken;
-        }
-
-        try {
-            $response = $this->http->get(ltrim($path, '/'), [
-                'headers' => $headers,
-                'query' => ['datasource' => config('seat-pi.esi_datasource')],
-            ]);
-            $data = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-            return is_array($data) ? $data : [];
-        } catch (GuzzleException|\JsonException $e) {
-            Log::warning('SeAT PI ESI request failed', [
-                'path' => $path,
-                'error' => $e->getMessage(),
-            ]);
-            throw new RuntimeException('ESI request failed: ' . $e->getMessage(), 0, $e);
-        }
-    }
-
-    public function planets(int $characterId, string $token): array
-    {
-        return $this->get("characters/{$characterId}/planets/", $token);
-    }
-
-    public function planet(int $characterId, int $planetId, string $token): array
-    {
-        return $this->get("characters/{$characterId}/planets/{$planetId}/", $token);
-    }
-
-    public function characterAffiliation(int $characterId): array
-    {
-        $client = new Client(['base_uri' => 'https://esi.evetech.net/latest/', 'timeout' => 15]);
-        $response = $client->post('characters/affiliation/', [
-            'json' => [$characterId],
-            'query' => ['datasource' => config('seat-pi.esi_datasource')],
-            'headers' => ['Accept' => 'application/json', 'User-Agent' => config('seat-pi.esi_user_agent')],
-        ]);
-        $data = json_decode((string) $response->getBody(), true);
-        return $data[0] ?? [];
+        return $this->request(
+            'get',
+            '/characters/{character_id}/planets/{planet_id}/',
+            ['character_id' => $characterId, 'planet_id' => $planetId],
+            $token
+        );
     }
 
     public function marketPrices(): array
     {
-        return $this->get('markets/prices/');
+        return $this->request('get', '/markets/prices/');
+    }
+
+    /**
+     * Use the same ESI client, SSO credentials, cache, datasource, logging,
+     * compatibility-date handling and token refresh service as SeAT core.
+     *
+     * @throws Throwable
+     */
+    private function request(
+        string $method,
+        string $uri,
+        array $uriData = [],
+        ?RefreshToken $token = null
+    ): array {
+        /** @var EsiClient $client */
+        $client = app(EsiClient::class);
+        $client->setCompatibilityDate(self::COMPATIBILITY_DATE);
+
+        if ($token !== null) {
+            $scope = (string) config('seat-pi.pi_scope', 'esi-planets.manage_planets.v1');
+            if (! $token->hasScope($scope)) {
+                throw new RuntimeException(
+                    "Character {$token->character_id} has not authorized the required ESI scope: {$scope}."
+                );
+            }
+
+            $client->setAuthentication($token);
+
+            // This refreshes expired credentials through SeAT's SSO client.
+            $client->getValidAccessToken();
+        }
+
+        $response = $client->invoke($method, $uri, $uriData);
+
+        if ($token !== null) {
+            $this->persistRefreshedToken($client, $token);
+        }
+
+        if ($response->isFailed()) {
+            throw new RuntimeException(sprintf(
+                'ESI request %s %s failed (HTTP %d): %s',
+                strtoupper($method),
+                $uri,
+                $response->getStatusCode(),
+                $response->error()
+            ));
+        }
+
+        return $this->normalizeBody($response);
+    }
+
+    private function persistRefreshedToken(EsiClient $client, RefreshToken $token): void
+    {
+        $authentication = $client->getAuthentication();
+
+        $token->setAccessToken($authentication->getAccessToken());
+        $token->setRefreshToken($authentication->getRefreshToken());
+        $token->setExpiresOn($authentication->getExpiresOn());
+        $token->save();
+    }
+
+    private function normalizeBody(EsiResponse $response): array
+    {
+        $body = $response->getBody();
+
+        if (is_array($body)) {
+            return $body;
+        }
+
+        return json_decode(
+            json_encode($body, JSON_THROW_ON_ERROR),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
     }
 }
