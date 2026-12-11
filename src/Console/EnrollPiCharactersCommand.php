@@ -24,7 +24,7 @@ class EnrollPiCharactersCommand extends Command
                 foreach ($tokens as $token) {
                     $affiliation = $token->affiliation;
 
-                    if (! $token->character || ! $token->character->name || ! $affiliation || ! $affiliation->corporation_id) {
+                    if (! $token->character || ! $token->character->name || ! $affiliation || ! $affiliation->corporation_id || ! $token->user_id) {
                         $skipped++;
                         continue;
                     }
@@ -36,6 +36,7 @@ class EnrollPiCharactersCommand extends Command
                     $isNew = ! $character->exists;
 
                     $character->fill([
+                        'user_id' => (int) $token->user_id,
                         'character_name' => $token->character->name,
                         'corporation_id' => (int) $affiliation->corporation_id,
                         'corporation_name' => $affiliation->corporation->name ?? null,
@@ -45,8 +46,6 @@ class EnrollPiCharactersCommand extends Command
                             : null,
                     ]);
 
-                    // A character is opted in by authorizing the dedicated PI scope.
-                    // Preserve any later opt-out when this enrollment command runs again.
                     if ($isNew) {
                         $character->opted_in = true;
                     }
