@@ -1,11 +1,11 @@
 <?php
 
-namespace EveScout\\SeatPi\\Http\\Controllers;
+namespace EveScout\SeatPi\Http\Controllers;
 
-use EveScout\\SeatPi\\Models\\Planet;
-use EveScout\\SeatPi\\Models\\PiCharacter;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
+use EveScout\SeatPi\Models\Planet;
+use EveScout\SeatPi\Models\PiCharacter;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class PlanetController extends Controller
 {
