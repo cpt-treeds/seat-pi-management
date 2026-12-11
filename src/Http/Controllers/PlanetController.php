@@ -62,6 +62,7 @@ class PlanetController extends Controller
             ->keyBy('type_id');
 
         return view('seat-pi::planets', [
+            'canViewFinance' => $request->user()->can('seat-pi.finance'),
             'planets' => $paginatedPlanets,
             'characters' => $characters,
             'selectedCharacterId' => $selectedCharacterId,
