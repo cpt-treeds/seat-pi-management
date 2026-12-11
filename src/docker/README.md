@@ -32,6 +32,15 @@ and provider entries into the SeAT application.
    docker compose exec front php artisan list | grep seat:pi
    ```
 
+7. Enable the EVE SSO scope `esi-planets.manage_planets.v1` in SeAT and have
+   each pilot re-authorize the character(s) they want included. Then enroll and
+   synchronize authorized characters:
+
+   ```bash
+   docker compose exec front php artisan seat:pi:enroll
+   docker compose exec front php artisan seat:pi:sync
+   ```
+
 6. Open the SeAT web UI and check the package routes after assigning the
    `seat-pi.view` and `seat-pi.manage` abilities to the intended roles.
 
