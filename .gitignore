@@ -1,0 +1,4 @@
+/ .env
+.env
+/seat-backup.sql
+/seat-backup.sql.gz
