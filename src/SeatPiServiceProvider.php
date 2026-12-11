@@ -2,6 +2,7 @@
 
 namespace EveScout\\SeatPi;
 
+use EveScout\\SeatPi\\Console\\EnrollPiCharactersCommand;
 use EveScout\\SeatPi\\Console\\RefreshPricesCommand;
 use EveScout\\SeatPi\\Console\\SyncPiCommand;
 use EveScout\\SeatPi\\Services\\DiscordNotifier;
@@ -32,6 +33,7 @@ class SeatPiServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([
+                EnrollPiCharactersCommand::class,
                 SyncPiCommand::class,
                 RefreshPricesCommand::class,
             ]);
