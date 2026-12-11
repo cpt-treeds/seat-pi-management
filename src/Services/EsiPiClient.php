@@ -41,6 +41,24 @@ class EsiPiClient
         );
     }
 
+    public function universePlanet(int $planetId): array
+    {
+        return $this->request(
+            'get',
+            '/universe/planets/{planet_id}/',
+            ['planet_id' => $planetId]
+        );
+    }
+
+    public function universeType(int $typeId): array
+    {
+        return $this->request(
+            'get',
+            '/universe/types/{type_id}/',
+            ['type_id' => $typeId]
+        );
+    }
+
     public function marketPrices(): array
     {
         return $this->request('get', '/markets/prices/');
