@@ -13,5 +13,7 @@ return [
         'manage_description' => 'Allows recording and editing PI stock movements.',
         'finance_label' => 'View PI Financial Data',
         'finance_description' => 'Allows viewing PI market prices and financial valuations.',
+        'settings_label' => 'Manage PI Settings',
+        'settings_description' => 'Allows changing the default market price source for all PI members.',
     ],
 ];
