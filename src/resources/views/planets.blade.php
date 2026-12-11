@@ -265,7 +265,7 @@
                                     <div class="pi-building-info">
                                         @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ data_get($detail, 'product_type_id') }}@else Product unknown @endif
                                         · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cycle' : 'Output unavailable' }}
-                                        · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cyclus' : 'Cyclustijd unknown' }}
+                                        · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cycle' : 'Unknown cycle time' }}
                                         · {{ count(data_get($detail, 'heads', [])) }} heads
                                     </div>
                                 </div>
@@ -329,7 +329,7 @@
             </div>
         </details>
     @empty
-        <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>Geen planets gevonden</h4><p>Authorize your PI characters in SeAT and then run <code>seat:pi:sync</code> uit.</p></div>
+        <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>No planets found</h4><p>Authorize your PI characters in SeAT and then run <code>seat:pi:sync</code> </p></div>
     @endforelse
 
     <div class="pi-foot">
