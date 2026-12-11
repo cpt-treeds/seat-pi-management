@@ -1,5 +1,6 @@
 <?php
 
+use EveScout\SeatPi\Http\Controllers\CustomSystemController;
 use EveScout\SeatPi\Http\Controllers\DashboardController;
 use EveScout\SeatPi\Http\Controllers\PlanetController;
 use EveScout\SeatPi\Http\Controllers\SettingsController;
@@ -17,6 +18,26 @@ Route::middleware(['web', 'auth'])
         Route::get('/planets', [PlanetController::class, 'index'])
             ->middleware('can:seat-pi.view')
             ->name('planets');
+
+        Route::get('/systems', [CustomSystemController::class, 'index'])
+            ->middleware('can:seat-pi.view')
+            ->name('systems');
+
+        Route::post('/systems', [CustomSystemController::class, 'storeSystem'])
+            ->middleware('can:seat-pi.manage')
+            ->name('systems.store');
+
+        Route::post('/systems/{system}/delete', [CustomSystemController::class, 'destroySystem'])
+            ->middleware('can:seat-pi.manage')
+            ->name('systems.destroy');
+
+        Route::post('/systems/planets', [CustomSystemController::class, 'storePlanet'])
+            ->middleware('can:seat-pi.manage')
+            ->name('systems.planets.store');
+
+        Route::post('/systems/planets/{planet}/delete', [CustomSystemController::class, 'destroyPlanet'])
+            ->middleware('can:seat-pi.manage')
+            ->name('systems.planets.destroy');
 
         Route::get('/settings', [SettingsController::class, 'index'])
             ->middleware('can:seat-pi.settings')
