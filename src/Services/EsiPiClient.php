@@ -32,6 +32,15 @@ class EsiPiClient
         );
     }
 
+    public function solarSystem(int $solarSystemId): array
+    {
+        return $this->request(
+            'get',
+            '/universe/systems/{system_id}/',
+            ['system_id' => $solarSystemId]
+        );
+    }
+
     public function marketPrices(): array
     {
         return $this->request('get', '/markets/prices/');
