@@ -77,7 +77,7 @@ class DashboardController extends Controller
                         $volume = data_get($response->json(), 'volume');
 
                         return ['volume' => is_numeric($volume) && (float) $volume >= 0 ? (float) $volume : null];
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         return ['volume' => null];
                     }
                 }
