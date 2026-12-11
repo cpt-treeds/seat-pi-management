@@ -2,12 +2,18 @@
 
 namespace EveScout\SeatPi\Http\Controllers;
 
+use EveScout\SeatPi\Services\EsiPiClient;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CustomSystemController extends Controller
 {
+    public function __construct(private EsiPiClient $esi)
+    {
+    }
+
     public function index()
     {
         $systems = DB::table('seat_pi_custom_systems')
@@ -32,8 +38,19 @@ class CustomSystemController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        DB::table('seat_pi_custom_systems')->insert([
-            'system_name' => $data['system_name'],
+        $systemData = null;
+        if (! empty($data['solar_system_id'])) {
+            try {
+                $systemData = $this->esi->solarSystem((int) $data['solar_system_id']);
+            } catch (Throwable $exception) {
+                return back()->withInput()->withErrors([
+                    'solar_system_id' => 'ESI kon dit zonnestelsel niet ophalen: ' . $exception->getMessage(),
+                ]);
+            }
+        }
+
+        $systemId = DB::table('seat_pi_custom_systems')->insertGetId([
+            'system_name' => $systemData['name'] ?? $data['system_name'],
             'solar_system_id' => $data['solar_system_id'] ?? null,
             'region_name' => $data['region_name'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -41,7 +58,77 @@ class CustomSystemController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('seatpi::systems')->with('success', 'Sterrensysteem toegevoegd.');
+        $imported = 0;
+        if ($systemData !== null) {
+            $imported = $this->syncSystemPlanets($systemId, $systemData);
+        }
+
+        return redirect()->route('seatpi::systems')->with(
+            'success',
+            $systemData === null
+                ? 'Sterrensysteem toegevoegd.'
+                : "Sterrensysteem toegevoegd; {$imported} planeten uit ESI geïmporteerd."
+        );
+    }
+
+    public function syncPlanets(int $system)
+    {
+        $record = DB::table('seat_pi_custom_systems')->where('id', $system)->first();
+        abort_unless($record, 404);
+
+        if (! $record->solar_system_id) {
+            return redirect()->route('seatpi::systems')->withErrors([
+                'solar_system_id' => 'Dit systeem heeft geen Solar System ID. Voeg eerst een ID toe.',
+            ]);
+        }
+
+        try {
+            $systemData = $this->esi->solarSystem((int) $record->solar_system_id);
+            $imported = $this->syncSystemPlanets($system, $systemData);
+        } catch (Throwable $exception) {
+            return redirect()->route('seatpi::systems')->withErrors([
+                'esi' => 'ESI synchronisatie mislukt: ' . $exception->getMessage(),
+            ]);
+        }
+
+        return redirect()->route('seatpi::systems')->with(
+            'success',
+            "{$imported} planeten vanuit ESI gesynchroniseerd."
+        );
+    }
+
+    private function syncSystemPlanets(int $systemId, array $systemData): int
+    {
+        $imported = 0;
+
+        foreach ($systemData['planets'] ?? [] as $planetReference) {
+            $planetId = (int) ($planetReference['planet_id'] ?? 0);
+            if ($planetId < 1) {
+                continue;
+            }
+
+            $planetData = $this->esi->universePlanet($planetId);
+            $planetType = null;
+
+            if (! empty($planetData['type_id'])) {
+                $typeData = $this->esi->universeType((int) $planetData['type_id']);
+                $planetType = $typeData['name'] ?? null;
+            }
+
+            DB::table('seat_pi_custom_planets')->updateOrInsert(
+                ['system_id' => $systemId, 'esi_planet_id' => $planetId],
+                [
+                    'planet_name' => $planetData['name'] ?? "Planet {$planetId}",
+                    'planet_type' => $planetType,
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+
+            $imported++;
+        }
+
+        return $imported;
     }
 
     public function storePlanet(Request $request)
