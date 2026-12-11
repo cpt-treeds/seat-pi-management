@@ -20,44 +20,44 @@
 <div class="pi-systems">
     <div class="clearfix" style="margin-bottom:15px">
         <div class="pull-left">
-            <h3 style="margin-top:0;color:#f4f7f9"><i class="fa fa-sitemap"></i> Eigen systemen en planeten</h3>
-            <p class="pi-muted">Voeg een zonnestelsel toe op naam. De plugin zoekt het systeem automatisch op via ESI en importeert de planeten. Je kunt ook handmatig planeten toevoegen.</p>
+            <h3 style="margin-top:0;color:#f4f7f9"><i class="fa fa-sitemap"></i> Custom Systems and Planets</h3>
+            <p class="pi-muted">Add a solar system by name. The plugin automatically looks up the system through ESI and imports its planets. You can also add planets manually.</p>
         </div>
-        <span class="label label-info">{{ $systems->count() }} systemen</span>
+        <span class="label label-info">{{ $systems->count() }} systems</span>
     </div>
 
     @can('seat-pi.manage')
     <div class="panel">
-        <div class="panel-heading"><strong><i class="fa fa-plus-circle"></i> Sterrensysteem toevoegen</strong></div>
+        <div class="panel-heading"><strong><i class="fa fa-plus-circle"></i> Add Solar System</strong></div>
         <div class="panel-body">
             <form method="POST" action="{{ route('seatpi::systems.store') }}">
                 @csrf
                 <div class="row">
                     <div class="col-md-4">
                         <div class="form-group">
-                            <label for="system_name">Naam systeem *</label>
+                            <label for="system_name">System Name *</label>
                             <input class="form-control" id="system_name" name="system_name" required maxlength="255" value="{{ old('system_name') }}" placeholder="Bijv. Jita">
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="form-group">
-                            <label for="solar_system_id">Solar System ID (optioneel, voor handmatige invoer)</label>
-                            <input class="form-control" id="solar_system_id" name="solar_system_id" type="number" min="1" value="{{ old('solar_system_id') }}" placeholder="Optioneel">
+                            <label for="solar_system_id">Solar System ID (optional, for manual entry)</label>
+                            <input class="form-control" id="solar_system_id" name="solar_system_id" type="number" min="1" value="{{ old('solar_system_id') }}" placeholder="Optional">
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="form-group">
-                            <label for="region_name">Regio</label>
-                            <input class="form-control" id="region_name" name="region_name" maxlength="255" value="{{ old('region_name') }}" placeholder="Optioneel">
+                            <label for="region_name">Region</label>
+                            <input class="form-control" id="region_name" name="region_name" maxlength="255" value="{{ old('region_name') }}" placeholder="Optional">
                         </div>
                     </div>
                     <div class="col-md-2" style="padding-top:25px">
-                        <button class="btn btn-primary btn-block" type="submit"><i class="fa fa-plus"></i> Toevoegen</button>
+                        <button class="btn btn-primary btn-block" type="submit"><i class="fa fa-plus"></i> Add</button>
                     </div>
                 </div>
                 <div class="form-group" style="margin-bottom:0">
-                    <label for="system_notes">Notities</label>
-                    <textarea class="form-control" id="system_notes" name="notes" rows="2" maxlength="5000" placeholder="Optionele opmerkingen">{{ old('notes') }}</textarea>
+                    <label for="system_notes">Notes</label>
+                    <textarea class="form-control" id="system_notes" name="notes" rows="2" maxlength="5000" placeholder="Optional notes">{{ old('notes') }}</textarea>
                 </div>
             </form>
         </div>
@@ -73,7 +73,7 @@
                     <div class="pi-muted">
                         @if($system->region_name){{ $system->region_name }} · @endif
                         @if($system->solar_system_id)ID {{ $system->solar_system_id }} · @endif
-                        {{ $systemPlanets->count() }} planeten
+                        {{ $systemPlanets->count() }} planets
                     </div>
                 </div>
                 @can('seat-pi.manage')
@@ -81,12 +81,12 @@
                     @if($system->solar_system_id)
                     <form method="POST" action="{{ route('seatpi::systems.sync', $system->id) }}" style="display:inline-block;margin-right:6px">
                         @csrf
-                        <button class="btn btn-xs btn-info" type="submit"><i class="fa fa-refresh"></i> ESI planeten synchroniseren</button>
+                        <button class="btn btn-xs btn-info" type="submit"><i class="fa fa-refresh"></i> ESI planets synchroniseren</button>
                     </form>
                     @endif
-                <form method="POST" action="{{ route('seatpi::systems.destroy', $system->id) }}" onsubmit="return confirm('Dit systeem en alle gekoppelde planeten verwijderen?')">
+                <form method="POST" action="{{ route('seatpi::systems.destroy', $system->id) }}" onsubmit="return confirm('Dit systeem en alle gekoppelde planets verwijderen?')">
                     @csrf
-                    <button class="btn btn-xs btn-danger" type="submit"><i class="fa fa-trash"></i> Systeem verwijderen</button>
+                    <button class="btn btn-xs btn-danger" type="submit"><i class="fa fa-trash"></i> Delete System</button>
                 </form>
                 </div>
                 @endcan
@@ -99,20 +99,20 @@
                         <div>
                             <strong>{{ $planet->planet_name }}</strong>
                             <div class="pi-muted">
-                                @if($planet->planet_number)Planeet {{ $planet->planet_number }} · @endif
-                                {{ $planet->planet_type ?: 'Type niet opgegeven' }}
+                                @if($planet->planet_number)Planet {{ $planet->planet_number }} · @endif
+                                {{ $planet->planet_type ?: 'Type not specified' }}
                                 @if($planet->notes) · {{ $planet->notes }} @endif
                             </div>
                         </div>
                         @can('seat-pi.manage')
-                        <form method="POST" action="{{ route('seatpi::systems.planets.destroy', $planet->id) }}" onsubmit="return confirm('Deze planeet verwijderen?')">
+                        <form method="POST" action="{{ route('seatpi::systems.planets.destroy', $planet->id) }}" onsubmit="return confirm('Delete this planet?')">
                             @csrf
-                            <button class="btn btn-xs btn-default" type="submit"><i class="fa fa-times"></i> Verwijderen</button>
+                            <button class="btn btn-xs btn-default" type="submit"><i class="fa fa-times"></i> Delete</button>
                         </form>
                         @endcan
                     </div>
                 @empty
-                    <p class="pi-empty">Nog geen planeten aan dit systeem toegevoegd.</p>
+                    <p class="pi-empty">Nog geen planets aan dit systeem toegevoegd.</p>
                 @endforelse
 
                 @can('seat-pi.manage')
@@ -122,15 +122,15 @@
                     <div class="row">
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Planeetna(a)m *</label>
+                                <label>Planet Name *</label>
                                 <input class="form-control" name="planet_name" required maxlength="255" placeholder="Bijv. Jita IV - Moon 4">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Planeettype</label>
+                                <label>Planet Type</label>
                                 <select class="form-control" name="planet_type">
-                                    <option value="">Selecteer type</option>
+                                    <option value="">Select a type</option>
                                     @foreach(['Barren','Gas','Ice','Lava','Oceanic','Plasma','Storm','Temperate','Shattered'] as $type)
                                         <option value="{{ $type }}">{{ $type }}</option>
                                     @endforeach
@@ -139,18 +139,18 @@
                         </div>
                         <div class="col-md-2">
                             <div class="form-group">
-                                <label>Planeetnummer</label>
-                                <input class="form-control" name="planet_number" type="number" min="1" max="999" placeholder="Optioneel">
+                                <label>Planet Number</label>
+                                <input class="form-control" name="planet_number" type="number" min="1" max="999" placeholder="Optional">
                             </div>
                         </div>
                         <div class="col-md-3">
                             <div class="form-group">
-                                <label>Notities</label>
-                                <input class="form-control" name="notes" maxlength="5000" placeholder="Optioneel">
+                                <label>Notes</label>
+                                <input class="form-control" name="notes" maxlength="5000" placeholder="Optional">
                             </div>
                         </div>
                         <div class="col-md-1" style="padding-top:25px">
-                            <button class="btn btn-success btn-block" type="submit" title="Planeet toevoegen"><i class="fa fa-plus"></i></button>
+                            <button class="btn btn-success btn-block" type="submit" title="Planet toevoegen"><i class="fa fa-plus"></i></button>
                         </div>
                     </div>
                 </form>
@@ -158,7 +158,7 @@
             </div>
         </div>
     @empty
-        <div class="pi-empty">Er zijn nog geen eigen systemen toegevoegd. Gebruik het formulier hierboven om te beginnen.</div>
+        <div class="pi-empty">Er zijn nog geen eigen systems toegevoegd. Gebruik het formulier hierboven om te beginnen.</div>
     @endforelse
 </div>
 @stop
