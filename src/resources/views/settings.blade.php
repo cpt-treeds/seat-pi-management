@@ -20,7 +20,7 @@
                         <option value="{{ $key }}" @selected($provider === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <p class="help-block">Janice provides market-hub buy/sell medians. EVE ESI provides average or adjusted prices.</p>
+                <p class="help-block">Janice provides market-hub buy/sell medians. EVE ESI provides average or adjusted prices. Select a method supported by the chosen provider.</p>
             </div>
 
             <div class="well" id="janice-settings">
