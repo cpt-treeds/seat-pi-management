@@ -23,4 +23,8 @@
         </div>
     </div>
 </div>
+<div class="text-center text-muted small" style="margin: 15px 0;">
+    SeAT PI Management created and maintained by
+    <a href="https://github.com/cpt-treeds" target="_blank" rel="noopener noreferrer">Cpt Treeds</a>.
+</div>
 @stop
