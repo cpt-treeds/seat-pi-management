@@ -21,7 +21,7 @@
             ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
             ['label' => 'Planets', 'value' => number_format($planets), 'color' => 'bg-blue', 'icon' => 'fa-globe'],
             ['label' => 'Active extractors', 'value' => number_format($activeExtractors), 'color' => 'bg-green', 'icon' => 'fa-crosshairs'],
-            ['label' => 'Expiring within alert window', 'value' => number_format($expiringSoon), 'color' => 'bg-yellow', 'icon' => 'fa-clock-o'],
+            ['label' => 'Planets needing restart', 'value' => number_format($planetsNeedRestart), 'color' => 'bg-yellow', 'icon' => 'fa-clock-o'],
         ] as $metric)
         <div class="col-lg-3 col-sm-6 col-xs-6">
             <div class="small-box {{ $metric['color'] }}">
@@ -33,33 +33,43 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
             <div class="info-box">
-                <span class="info-box-icon bg-green"><i class="fa fa-line-chart"></i></span>
+                <span class="info-box-icon bg-green"><i class="fa fa-coins"></i></span>
                 <div class="info-box-content">
-                    <span class="info-box-text">Estimated remaining extractor value</span>
-                    <span class="info-box-number">{{ number_format($estimatedRemainingValue, 0, ',', '.') }} ISK</span>
-                    <span class="progress-description">Based on remaining full cycles and available ESI prices</span>
+                    <span class="info-box-text">Total estimated PI value</span>
+                    <span class="info-box-number">{{ number_format($estimatedTotalValue, 0, ',', '.') }} ISK</span>
+                    <span class="progress-description">Remaining extractor output + stored PI inventory</span>
                 </div>
             </div>
         </div>
-        <div class="col-lg-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-teal"><i class="fa fa-line-chart"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Remaining extractor value</span>
+                    <span class="info-box-number">{{ number_format($estimatedRemainingValue, 0, ',', '.') }} ISK</span>
+                    <span class="progress-description">Full remaining cycles at available ESI prices</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
             <div class="info-box">
                 <span class="info-box-icon bg-aqua"><i class="fa fa-calendar"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">Estimated ISK per 24 hours</span>
                     <span class="info-box-number">{{ number_format($estimatedDailyValue, 0, ',', '.') }} ISK</span>
-                    <span class="progress-description">Current extractor rate, assuming programs continue</span>
+                    <span class="progress-description">Current extractor rate if programs continue</span>
                 </div>
             </div>
         </div>
-        <div class="col-lg-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
             <div class="info-box">
                 <span class="info-box-icon bg-purple"><i class="fa fa-cubes"></i></span>
                 <div class="info-box-content">
                     <span class="info-box-text">Stored PI inventory value</span>
                     <span class="info-box-number">{{ number_format($storedInventoryValue, 0, ',', '.') }} ISK</span>
-                    <span class="progress-description">ESI-reported contents only; separate from future extraction</span>
+                    <span class="progress-description">ESI-reported contents only</span>
                 </div>
             </div>
         </div>
@@ -125,7 +135,7 @@
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored inventory</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored inventory</th></tr></thead>
                 <tbody>
                 @forelse($planetSummaries as $planet)
                     <tr>
@@ -133,6 +143,7 @@
                         <td>{{ $planet['planet_type'] }} <span class="text-muted">#{{ $planet['planet_id'] }}</span></td>
                         <td>{{ $planet['solar_system_name'] }}</td>
                         <td>{{ number_format($planet['extractors']) }}</td>
+                        <td>@if($planet['needs_restart'])<span class="pi-status warn">Restart soon / overdue</span>@else<span class="pi-status ok">No restart due</span>@endif</td>
                         <td>
                             @if($planet['next_expiry'])
                                 {{ $planet['next_expiry']->timezone(config('app.timezone'))->format('d-m H:i') }}
@@ -145,7 +156,7 @@
                         <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                    <tr><td colspan="8">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
                 @endforelse
                 </tbody>
             </table>
