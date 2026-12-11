@@ -81,10 +81,10 @@
                     @if($system->solar_system_id)
                     <form method="POST" action="{{ route('seatpi::systems.sync', $system->id) }}" style="display:inline-block;margin-right:6px">
                         @csrf
-                        <button class="btn btn-xs btn-info" type="submit"><i class="fa fa-refresh"></i> ESI planets synchroniseren</button>
+                        <button class="btn btn-xs btn-info" type="submit"><i class="fa fa-refresh"></i> Sync ESI planets</button>
                     </form>
                     @endif
-                <form method="POST" action="{{ route('seatpi::systems.destroy', $system->id) }}" onsubmit="return confirm('Dit systeem en alle gekoppelde planets verwijderen?')">
+                <form method="POST" action="{{ route('seatpi::systems.destroy', $system->id) }}" onsubmit="return confirm('Delete this system and all associated planets?')">
                     @csrf
                     <button class="btn btn-xs btn-danger" type="submit"><i class="fa fa-trash"></i> Delete System</button>
                 </form>
@@ -112,7 +112,7 @@
                         @endcan
                     </div>
                 @empty
-                    <p class="pi-empty">Nog geen planets aan dit systeem toegevoegd.</p>
+                    <p class="pi-empty">No planets have been added to this system yet.</p>
                 @endforelse
 
                 @can('seat-pi.manage')
@@ -150,7 +150,7 @@
                             </div>
                         </div>
                         <div class="col-md-1" style="padding-top:25px">
-                            <button class="btn btn-success btn-block" type="submit" title="Planet toevoegen"><i class="fa fa-plus"></i></button>
+                            <button class="btn btn-success btn-block" type="submit" title="Add Planet"><i class="fa fa-plus"></i></button>
                         </div>
                     </div>
                 </form>
@@ -158,7 +158,7 @@
             </div>
         </div>
     @empty
-        <div class="pi-empty">Er zijn nog geen eigen systems toegevoegd. Gebruik het formulier hierboven om te beginnen.</div>
+        <div class="pi-empty">No custom systems have been added yet. Use the form above to get started.</div>
     @endforelse
 </div>
 @stop
