@@ -27,6 +27,10 @@ Route::middleware(['web', 'auth'])
             ->middleware('can:seat-pi.manage')
             ->name('systems.store');
 
+        Route::post('/systems/{system}/sync', [CustomSystemController::class, 'syncPlanets'])
+            ->middleware('can:seat-pi.manage')
+            ->name('systems.sync');
+
         Route::post('/systems/{system}/delete', [CustomSystemController::class, 'destroySystem'])
             ->middleware('can:seat-pi.manage')
             ->name('systems.destroy');
