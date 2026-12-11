@@ -21,6 +21,12 @@ return [
                 'route' => 'seatpi::planets',
             ],
             [
+                'name' => 'systems',
+                'label' => 'systems',
+                'icon' => 'fas fa-sitemap',
+                'route' => 'seatpi::systems',
+            ],
+            [
                 'name' => 'settings',
                 'label' => 'settings',
                 'icon' => 'fas fa-cog',
