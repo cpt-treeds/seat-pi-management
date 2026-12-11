@@ -106,10 +106,6 @@
                 </div>
             </summary>
             <div class="pi-char-body">
-            {{-- Character planet list --}}
-            <div class="pi-char-head" style="display:none">
-            </div>
-
             @foreach($characterPlanets as $planet)
                 @php
                     $layout = is_array($planet->layout) ? $planet->layout : [];
