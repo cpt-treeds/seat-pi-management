@@ -24,7 +24,7 @@ class CharacterSyncService
             if ($solarSystemId && !array_key_exists($solarSystemId, $systemNames)) {
                 try {
                     $systemNames[$solarSystemId] = $this->esi->solarSystem($solarSystemId)['name'] ?? null;
-                } catch (\\Throwable $e) {
+                } catch (\Throwable $e) {
                     $systemNames[$solarSystemId] = null;
                 }
             }
