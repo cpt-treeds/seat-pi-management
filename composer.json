@@ -1,5 +1,5 @@
 {
-  "name": "eve-scout/seat-pi-management",
+  "name": "cpt-treeds/seat-pi-management",
   "description": "Corporation and alliance Planetary Industry management for SeAT 5",
   "type": "seat-plugin",
   "license": "MIT",
