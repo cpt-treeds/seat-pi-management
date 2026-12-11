@@ -73,6 +73,16 @@
                 </div>
             </div>
         </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-yellow"><i class="fa fa-cubes"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Total stored PI units</span>
+                    <span class="info-box-number">{{ number_format($storedInventoryQuantity, 0, ',', '.') }}</span>
+                    <span class="progress-description">Total quantity reported in colony pin contents</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <style>
@@ -156,7 +166,7 @@
         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
         <div class="box-body table-responsive">
             <table class="table table-striped">
-                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored inventory</th></tr></thead>
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Restart status</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored units</th><th>Stored inventory value</th></tr></thead>
                 <tbody>
                 @forelse($planetSummaries as $planet)
                     <tr>
@@ -174,10 +184,11 @@
                             @endif
                         </td>
                         <td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>
+                        <td>{{ number_format($planet['inventory_quantity'], 0, ',', '.') }}</td>
                         <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                    <tr><td colspan="9">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
                 @endforelse
                 </tbody>
             </table>
