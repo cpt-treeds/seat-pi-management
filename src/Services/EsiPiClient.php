@@ -100,15 +100,33 @@ class EsiPiClient
     {
         $body = $response->getBody();
 
-        if (is_array($body)) {
-            return $body;
+        if ($body instanceof \\stdClass) {
+            $body = get_object_vars($body);
         }
 
-        return json_decode(
-            json_encode($body, JSON_THROW_ON_ERROR),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        if (! is_array($body)) {
+            throw new RuntimeException('Unexpected ESI response body: expected an object or array.');
+        }
+
+        return $this->normalizeValue($body);
+    }
+
+    /**
+     * Convert nested stdClass instances too. ESI list endpoints commonly return
+     * an array whose individual entries are stdClass objects.
+     */
+    private function normalizeValue(mixed $value): mixed
+    {
+        if ($value instanceof \\stdClass) {
+            $value = get_object_vars($value);
+        }
+
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                $value[$key] = $this->normalizeValue($item);
+            }
+        }
+
+        return $value;
     }
 }
