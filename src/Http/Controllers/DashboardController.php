@@ -1,13 +1,13 @@
 <?php
 
-namespace EveScout\\SeatPi\\Http\\Controllers;
+namespace EveScout\SeatPi\Http\Controllers;
 
-use EveScout\\SeatPi\\Models\\MarketPrice;
-use EveScout\\SeatPi\\Models\\PiCharacter;
-use EveScout\\SeatPi\\Models\\Planet;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\DB;
+use EveScout\SeatPi\Models\MarketPrice;
+use EveScout\SeatPi\Models\PiCharacter;
+use EveScout\SeatPi\Models\Planet;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -110,7 +110,7 @@ class DashboardController extends Controller
                         if ($parsedExpiry->year > 2000) {
                             $expiryAt = $parsedExpiry;
                         }
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         $expiryAt = null;
                     }
                 }
