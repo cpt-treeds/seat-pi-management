@@ -1,30 +1,58 @@
-# SeAT Docker 5.0.107 — local plugin loading
+# SeAT 5.0.107 Docker development
 
-The official SeAT 5 Docker developer workflow loads local packages from the
-`packages/` directory through `packages/override.json`.
+This repository supports the official SeAT Docker local-package workflow. The
+SeAT 5 developer image reads `packages/override.json` and merges its autoload
+and provider entries into the SeAT application.
 
-1. Back up your SeAT database and Docker `.env`.
-2. Unpack this project into the Docker repository as:
-   `packages/evescout/seat-pi/`
-3. Copy `docker/override.json` to `packages/override.json` (merge with any
-   existing override; do not overwrite existing entries).
-4. Restart the SeAT containers so the local package autoload/provider is loaded.
-5. Run the migration in the SeAT app container:
-   `docker exec front php artisan migrate`
-6. Check that the provider loaded:
-   `docker exec front php artisan package:discover`
-7. Check the command registration:
-   `docker exec front php artisan list | grep seat:pi`
+1. Start a working SeAT 5 Docker stack using the official instructions.
+2. Place this repository in the Docker checkout's mounted `packages` directory:
 
-Do not run the sync command against live characters yet. `SeatTokenResolver` is
-intentionally a fail-closed adapter and must be wired to the exact SeAT 5.0.107
-token service before any private ESI calls can work.
+   ```text
+   packages/evescout/seat-pi/
+   ```
 
-The official docs identify `front` as the SeAT 5.x app container and document
-the local `packages/override.json` loader. See:
-https://eveseat.github.io/docs/developer_guides/developer_installation/
+3. Merge the contents of this repository's `docker/override.json` into
+   `packages/override.json`. Preserve existing autoload/provider entries.
+4. Rebuild/restart the stack using the compose variant already used by your
+   installation:
 
-For permanent Docker installation after publishing this package to Packagist,
-use `SEAT_PLUGINS` in `/opt/seat-docker/.env`, then rebuild using the compose
-variant that matches your deployment (Traefik or reverse proxy). Do not use
-`SEAT_PLUGINS` until this package has a Composer repository/package release.
+   ```bash
+   # Traefik
+   docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-compose.traefik.yml up -d
+
+   # Or reverse proxy
+   docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-compose.proxy.yml up -d
+   ```
+
+5. Check package discovery and run migrations:
+
+   ```bash
+   docker compose exec front php artisan package:discover
+   docker compose exec front php artisan migrate
+   docker compose exec front php artisan list | grep seat:pi
+   ```
+
+6. Open the SeAT web UI and check the package routes after assigning the
+   `seat-pi.view` and `seat-pi.manage` abilities to the intended roles.
+
+## Important: private ESI authorization
+
+Do not treat successful Docker startup as proof that PI synchronization is
+ready. Each pilot must authorize each character with the
+`esi-planets.manage_planets.v1` scope. The current `SeatTokenResolver` is a
+fail-closed adapter and must be completed and tested against the actual SeAT
+5.0.107 token service before `seat:pi:sync` can retrieve private colony data.
+
+## Published package installation
+
+Once this package has a Composer release, production Docker installations can
+install it via `SEAT_PLUGINS` in `/opt/seat-docker/.env`, for example:
+
+```dotenv
+SEAT_PLUGINS=cpt-treeds/seat-pi-management
+```
+
+Append to any existing comma-separated plugin list. Then rebuild with the
+compose variant for the deployment. See the official [SeAT community package
+guide](https://eveseat.github.io/docs/community_packages/) and [developer
+installation guide](https://eveseat.github.io/docs/developer_guides/developer_installation/).
