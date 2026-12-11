@@ -14,14 +14,14 @@ class JanicePriceProvider
      *
      * @return array<int, float> Prices keyed by EVE type ID.
      */
-    public function prices(array $typeIds): array
+    public function prices(array $typeIds, ?int $marketId = null): array
     {
         $apiKey = (string) config('seat-pi.janice_api_key', '');
         if ($apiKey === '') {
             throw new RuntimeException('Janice API key is not configured.');
         }
 
-        $marketId = (int) config('seat-pi.janice_market', 115);
+        $marketId = $marketId ?? (int) config('seat-pi.janice_markets.amarr', 115);
         $prices = [];
 
         foreach (array_chunk(array_values(array_unique(array_filter(array_map('intval', $typeIds)))), 500) as $batch) {
