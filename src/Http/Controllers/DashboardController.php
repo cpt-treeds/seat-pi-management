@@ -7,6 +7,8 @@ use EveScout\SeatPi\Models\PiCharacter;
 use EveScout\SeatPi\Models\Planet;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -33,6 +35,7 @@ class DashboardController extends Controller
             ->get();
 
         $typeIds = [];
+        $inventoryTypeIds = [];
         foreach ($planetRows as $planet) {
             foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
                 $productTypeId = (int) data_get($pin, 'extractor_details.product_type_id', 0);
@@ -44,6 +47,7 @@ class DashboardController extends Controller
                     $typeId = (int) data_get($item, 'type_id', 0);
                     if ($typeId > 0) {
                         $typeIds[] = $typeId;
+                        $inventoryTypeIds[] = $typeId;
                     }
                 }
             }
@@ -54,6 +58,32 @@ class DashboardController extends Controller
             ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
             ->keyBy('type_id');
 
+        // Cache official EVE SDE item volumes so stored PI can be converted to cargo m³.
+        $typeVolumes = [];
+        foreach (array_values(array_unique($inventoryTypeIds)) as $inventoryTypeId) {
+            $typeVolumes[$inventoryTypeId] = Cache::remember(
+                'seat-pi.type-volume.' . $inventoryTypeId,
+                now()->addDays(30),
+                function () use ($inventoryTypeId) {
+                    try {
+                        $response = Http::acceptJson()
+                            ->timeout(4)
+                            ->get("https://sde.evetech.net/tranquility/latest/types/{$inventoryTypeId}.json");
+
+                        if (!$response->successful()) {
+                            return ['volume' => null];
+                        }
+
+                        $volume = data_get($response->json(), 'volume');
+
+                        return ['volume' => is_numeric($volume) && (float) $volume >= 0 ? (float) $volume : null];
+                    } catch (\\Throwable $exception) {
+                        return ['volume' => null];
+                    }
+                }
+            );
+        }
+
         $now = now();
         $alertSeconds = (int) config('seat-pi.extractor_alert_hours', 12) * 3600;
         $extractorRows = [];
@@ -62,6 +92,7 @@ class DashboardController extends Controller
         $estimatedDailyValue = 0.0;
         $storedInventoryValue = 0.0;
         $storedInventoryQuantity = 0;
+        $storedInventoryVolume = 0.0;
         $extractorCount = 0;
         $planetsNeedRestart = 0;
         $expiredExtractors = 0;
@@ -80,6 +111,7 @@ class DashboardController extends Controller
                 'daily_value' => 0.0,
                 'inventory_value' => 0.0,
                 'inventory_quantity' => 0,
+                'inventory_volume' => 0.0,
                 'needs_restart' => false,
             ];
 
@@ -91,6 +123,13 @@ class DashboardController extends Controller
                     if ($typeId > 0 && $quantity > 0) {
                         $summary['inventory_quantity'] += $quantity;
                         $storedInventoryQuantity += $quantity;
+
+                        $unitVolume = $typeVolumes[$typeId]['volume'] ?? null;
+                        if ($unitVolume !== null) {
+                            $itemVolume = $quantity * $unitVolume;
+                            $summary['inventory_volume'] += $itemVolume;
+                            $storedInventoryVolume += $itemVolume;
+                        }
                     }
 
                     $stockPrice = $marketPrices->get($typeId);
@@ -225,6 +264,7 @@ class DashboardController extends Controller
             'estimatedDailyValue',
             'storedInventoryValue',
             'storedInventoryQuantity',
+            'storedInventoryVolume',
             'extractorRows',
             'planetSummaries'
         ));
