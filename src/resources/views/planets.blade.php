@@ -197,10 +197,13 @@
                                         'plasma' => 2063,
                                         'shattered' => 30889,
                                     ];
-                                    $planetRenderTypeId = $planetRenderTypeIds[strtolower(trim($planetType))] ?? null;
+                                    $planetTypeKey = strtolower(trim(str_replace(['planet (', ')'], '', $planetType)));
+                                    $planetTypeKey = str_replace(['planet ', ' '], ['', ''], $planetTypeKey);
+                                    $planetTypeKey = str_replace(['ocean'], ['oceanic'], $planetTypeKey);
+                                    $planetRenderTypeId = $planetRenderTypeIds[$planetTypeKey] ?? null;
                                 @endphp
                                 @if($planetRenderTypeId)
-                                    <img class="pi-planet-image" loading="lazy" src="https://images.evetech.net/types/{{ $planetRenderTypeId }}/render?size=64" alt="{{ $planetType }} planet" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block'">
+                                    <img class="pi-planet-image" loading="lazy" src="https://images.evetech.net/types/{{ $planetRenderTypeId }}/render?size=64" alt="{{ $planetType }} planet" onerror="if(!this.dataset.iconFallback){this.dataset.iconFallback='1';this.src='https://images.evetech.net/types/{{ $planetRenderTypeId }}/icon?size=64';}else{this.style.display='none';this.nextElementSibling.style.display='inline-block';}">
                                     <span class="pi-planet-orb" aria-hidden="true" style="display:none"></span>
                                 @else
                                     <span class="pi-planet-orb" aria-hidden="true"></span>
