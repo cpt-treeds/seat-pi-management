@@ -18,7 +18,6 @@
 </style>
 
 <div class="pi-overview">
-    @endif
 
     @if($canViewFinance)
     <p class="text-muted">Price source: {{ $priceSources[$selectedPriceSource] }}. The default is configured in PI Settings.</p>
@@ -241,6 +240,7 @@
             </table>
         </div>
     </div>
+    @endif
 
     @if($canViewFinance)
     <p class="text-muted">
