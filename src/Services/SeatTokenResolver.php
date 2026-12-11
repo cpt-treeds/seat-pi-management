@@ -2,23 +2,32 @@
 
 namespace EveScout\SeatPi\Services;
 
+use EveScout\SeatPi\Models\PiCharacter;
 use RuntimeException;
 use Seat\Eveapi\Models\RefreshToken;
 
 class SeatTokenResolver
 {
     /**
-     * Resolve only an existing SeAT authorization that contains the PI scope.
-     * Actual access-token refresh is delegated to SeAT's EsiClient.
+     * Resolve the SeAT authorization belonging to the enrolled character owner.
      */
     public function forCharacter(int $characterId): RefreshToken
     {
-        $token = RefreshToken::query()
+        $character = PiCharacter::query()
             ->where('character_id', $characterId)
             ->first();
 
+        if ($character === null || ! $character->user_id) {
+            throw new RuntimeException("Character {$characterId} has no SeAT account owner. Run seat:pi:enroll again.");
+        }
+
+        $token = RefreshToken::query()
+            ->where('character_id', $characterId)
+            ->where('user_id', $character->user_id)
+            ->first();
+
         if ($token === null) {
-            throw new RuntimeException("No SeAT authorization exists for character {$characterId}.");
+            throw new RuntimeException("No SeAT authorization exists for character {$characterId} and its owner.");
         }
 
         $scope = (string) config('seat-pi.pi_scope', 'esi-planets.manage_planets.v1');
