@@ -21,7 +21,7 @@
     <div class="clearfix" style="margin-bottom:15px">
         <div class="pull-left">
             <h3 style="margin-top:0;color:#f4f7f9"><i class="fa fa-sitemap"></i> Eigen systemen en planeten</h3>
-            <p class="pi-muted">Voeg een zonnestelsel toe met Solar System ID om de planeten automatisch uit ESI te importeren. Je kunt ook handmatig planeten toevoegen.</p>
+            <p class="pi-muted">Voeg een zonnestelsel toe op naam. De plugin zoekt het systeem automatisch op via ESI en importeert de planeten. Je kunt ook handmatig planeten toevoegen.</p>
         </div>
         <span class="label label-info">{{ $systems->count() }} systemen</span>
     </div>
@@ -41,7 +41,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="form-group">
-                            <label for="solar_system_id">Solar System ID (voor automatische planetenimport)</label>
+                            <label for="solar_system_id">Solar System ID (optioneel, voor handmatige invoer)</label>
                             <input class="form-control" id="solar_system_id" name="solar_system_id" type="number" min="1" value="{{ old('solar_system_id') }}" placeholder="Optioneel">
                         </div>
                     </div>

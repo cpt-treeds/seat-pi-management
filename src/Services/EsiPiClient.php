@@ -32,6 +32,25 @@ class EsiPiClient
         );
     }
 
+    public function findSolarSystem(string $name): ?array
+    {
+        $result = $this->request(
+            'post',
+            '/universe/ids/',
+            [],
+            null,
+            [$name]
+        );
+
+        foreach ($result['systems'] ?? [] as $system) {
+            if (strcasecmp((string) ($system['name'] ?? ''), trim($name)) === 0) {
+                return $system;
+            }
+        }
+
+        return null;
+    }
+
     public function solarSystem(int $solarSystemId): array
     {
         return $this->request(
@@ -74,7 +93,8 @@ class EsiPiClient
         string $method,
         string $uri,
         array $uriData = [],
-        ?RefreshToken $token = null
+        ?RefreshToken $token = null,
+        array $body = []
     ): array {
         /** @var EsiClient $client */
         $client = app(EsiClient::class);
@@ -90,6 +110,10 @@ class EsiPiClient
 
             $client->setAuthentication($token);
             $client->getValidAccessToken();
+        }
+
+        if ($body !== []) {
+            $client->setBody($body);
         }
 
         $response = $client->invoke($method, $uri, $uriData);
