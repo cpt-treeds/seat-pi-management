@@ -70,8 +70,6 @@ the corresponding permission gates.
 
 - `SEAT_PI_DISCORD_WEBHOOK_URL` (optional)
 - `SEAT_PI_ALERT_EXTRACTOR_HOURS` (default 12)
-- `SEAT_PI_MARKET_REGION_ID` (default 10000002)
-- `SEAT_PI_MARKET_REFRESH_MINUTES` (default 60)
 
 ## Current validation status
 
