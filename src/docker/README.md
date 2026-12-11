@@ -11,7 +11,7 @@ and provider entries into the SeAT application.
    packages/evescout/seat-pi/
    ```
 
-3. Merge the contents of this repository's `docker/override.json` into
+3. Merge this repository's `src/docker/override.json` into
    `packages/override.json`. Preserve existing autoload/provider entries.
 4. Rebuild/restart the stack using the compose variant already used by your
    installation:
@@ -32,7 +32,7 @@ and provider entries into the SeAT application.
    docker compose exec front php artisan list | grep seat:pi
    ```
 
-7. Enable the EVE SSO scope `esi-planets.manage_planets.v1` in SeAT and have
+6. Enable the EVE SSO scope `esi-planets.manage_planets.v1` in SeAT and have
    each pilot re-authorize the character(s) they want included. Then enroll and
    synchronize authorized characters:
 
@@ -41,16 +41,19 @@ and provider entries into the SeAT application.
    docker compose exec front php artisan seat:pi:sync
    ```
 
-6. Open the SeAT web UI and check the package routes after assigning the
+7. Open the SeAT web UI and check the package routes after assigning the
    `seat-pi.view` and `seat-pi.manage` abilities to the intended roles.
 
 ## Important: private ESI authorization
 
-Do not treat successful Docker startup as proof that PI synchronization is
-ready. Each pilot must authorize each character with the
-`esi-planets.manage_planets.v1` scope. The current `SeatTokenResolver` is a
-fail-closed adapter and must be completed and tested against the actual SeAT
-5.0.107 token service before `seat:pi:sync` can retrieve private colony data.
+The PI enrollment command imports only SeAT characters whose stored OAuth
+authorization contains `esi-planets.manage_planets.v1`. The token adapter uses
+SeAT's own `RefreshToken` model and `EsiClient` to refresh credentials.
+Each pilot must authorize each character individually; a corporation director
+cannot read other pilots' private colony layouts with their own token.
+
+The code still needs end-to-end testing against a real SeAT 5.0.107 Docker
+staging stack before production use.
 
 ## Published package installation
 
