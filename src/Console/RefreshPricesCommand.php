@@ -1,12 +1,12 @@
 <?php
 
-namespace EveScout\\SeatPi\\Console;
+namespace EveScout\SeatPi\Console;
 
-use EveScout\\SeatPi\\Models\\MarketPrice;
-use EveScout\\SeatPi\\Services\\EsiPiClient;
-use EveScout\\SeatPi\\Services\\JanicePriceProvider;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
+use EveScout\SeatPi\Models\MarketPrice;
+use EveScout\SeatPi\Services\EsiPiClient;
+use EveScout\SeatPi\Services\JanicePriceProvider;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class RefreshPricesCommand extends Command
@@ -55,8 +55,8 @@ class RefreshPricesCommand extends Command
             }
 
             $this->info(sprintf(
-                'Prices refreshed: %d ESI rows; %d Janice prices (market ID %d).',
-                count($typeIds),
+                'Prices refreshed: %d item IDs considered; %d Janice prices (market ID %d).',
+                count(array_unique($typeIds)),
                 count($janicePrices),
                 (int) config('seat-pi.janice_market', 115)
             ));
