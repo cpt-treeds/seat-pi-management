@@ -101,3 +101,7 @@ extractor view reports product type IDs rather than localized product names.
 
 A complete live test still requires installation in a real SeAT 5.0.107 Docker
 stack, including EVE SSO authorization and ESI requests.
+
+## Credits
+
+SeAT PI Management is created and maintained by [Cpt Treeds](https://github.com/cpt-treeds).
