@@ -56,6 +56,15 @@ class SettingsController extends Controller
             'janice_api_key' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $allowedMethods = $data['price_provider'] === 'janice' ? ['buy', 'sell'] : ['average', 'adjusted'];
+        if (!in_array($data['price_method'], $allowedMethods, true)) {
+            return back()->withErrors([
+                'price_method' => $data['price_provider'] === 'janice'
+                    ? 'Choose a Janice buy or sell median method.'
+                    : 'Choose an ESI average or adjusted price method.',
+            ])->withInput($request->except('janice_api_key'));
+        }
+
         foreach (['price_provider', 'market_hub', 'price_method', 'fallback_provider'] as $key) {
             DB::table('seat_pi_settings')->updateOrInsert(
                 ['key' => $key],
