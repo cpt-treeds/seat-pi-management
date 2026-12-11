@@ -45,12 +45,12 @@
 .pi-planet-summary{list-style:none;cursor:pointer;padding:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .pi-planet-summary::-webkit-details-marker,.pi-char-summary::-webkit-details-marker{display:none}
 .pi-planet-summary:after{content:'＋ Details';font-size:11px;color:#8fbac4;margin-left:auto}
-.pi-planet-toggle[open]>.pi-planet-summary:after{content:'－ Verberg details'}
+.pi-planet-toggle[open]>.pi-planet-summary:after{content:'－ Hide details'}
 .pi-planet-body{padding:0 13px 13px}
 .pi-char-toggle{margin:0 0 18px}
 .pi-char-summary{list-style:none;cursor:pointer;padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.pi-char-summary:after{content:'＋ Toon planeten';font-size:11px;color:#8fbac4;white-space:nowrap}
-.pi-char-toggle[open]>.pi-char-summary:after{content:'－ Verberg planeten'}
+.pi-char-summary:after{content:'＋ Show planets';font-size:11px;color:#8fbac4;white-space:nowrap}
+.pi-char-toggle[open]>.pi-char-summary:after{content:'－ Hide planets'}
 .pi-char-toggle>.pi-char-body{padding-top:0}
 .pi-planet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
 .pi-planet-name{font-size:15px;font-weight:700;color:#f0f5f8}.pi-planet-meta{font-size:11px;color:#8fa1ac}
@@ -72,24 +72,24 @@
     <div class="pi-top">
         <div>
             <div class="pi-title"><i class="fa fa-globe"></i> Planetary Industry</div>
-            <div class="pi-sub">Jouw kolonies · gegroepeerd per karakter en planeet</div>
+            <div class="pi-sub">Your colonies · grouped by character and planet</div>
         </div>
-        <span class="pi-pill">{{ $planets->total() }} planeten</span>
+        <span class="pi-pill">{{ $planets->total() }} planets</span>
     </div>
 
     <form class="pi-filter" method="GET" action="{{ route('seatpi::planets') }}">
-        <label for="pi-character-filter"><i class="fa fa-user"></i> Bekijk karakter</label>
+        <label for="pi-character-filter"><i class="fa fa-user"></i> View Character</label>
         <select id="pi-character-filter" name="character_id" onchange="this.form.submit()">
-            <option value="">Alle gekoppelde karakters</option>
+            <option value="">All linked characters</option>
             @foreach($characters as $characterOption)
                 <option value="{{ $characterOption->character_id }}" {{ (int) $selectedCharacterId === (int) $characterOption->character_id ? 'selected' : '' }}>
                     {{ $characterOption->character_name }}
                 </option>
             @endforeach
         </select>
-        <button type="submit"><i class="fa fa-filter"></i> Tonen</button>
+        <button type="submit"><i class="fa fa-filter"></i> Apply</button>
         @if($selectedCharacterId)
-            <a href="{{ route('seatpi::planets') }}"><i class="fa fa-times"></i> Filter wissen</a>
+            <a href="{{ route('seatpi::planets') }}"><i class="fa fa-times"></i> Clear Filter</a>
         @endif
     </form>
 
@@ -102,7 +102,7 @@
             <summary class="pi-char-summary">
                 <div>
                     <div class="pi-char-name"><img class="pi-eve-icon portrait" loading="lazy" src="https://images.evetech.net/characters/{{ $characterId }}/portrait?size=64" alt="" onerror="this.hidden=true"><span>{{ $characterName }}</span></div>
-                    <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planeten</div>
+                    <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planets</div>
                 </div>
             </summary>
             <div class="pi-char-body">
@@ -119,7 +119,7 @@
 
                     foreach ($pins as $pin) {
                         $typeId = (int) data_get($pin, 'type_id', 0);
-                        $name = $pinNames[$typeId] ?? ('Installatie type ' . ($typeId ?: 'onbekend'));
+                        $name = $pinNames[$typeId] ?? ('Installation Type ' . ($typeId ?: 'unknown'));
                         $pin['_display_name'] = $name;
                         $pin['_type_id'] = $typeId;
                         $extractor = data_get($pin, 'extractor_details');
@@ -174,10 +174,10 @@
                     }
                     usort($expiries, function ($a, $b) { return $a->timestamp <=> $b->timestamp; });
                     $nextExpiry = count($expiries) ? $expiries[0] : null;
-                    $expiryStatus = !$nextExpiry ? 'Geen eindtijd van ESI' : ($nextExpiry->isPast() ? 'Verlopen' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'Bijna klaar' : 'Actief'));
+                    $expiryStatus = !$nextExpiry ? 'No ESI expiry data' : ($nextExpiry->isPast() ? 'Expired' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'Expiring Soon' : 'Active'));
                     $expiryClass = !$nextExpiry ? '' : ($nextExpiry->isPast() ? 'bad' : ($nextExpiry->diffInHours(now()) <= $alertHours ? 'warn' : 'ok'));
                     $totalPins = count($pins);
-                    $planetType = $planet->planet_type ?: 'Planeet';
+                    $planetType = $planet->planet_type ?: 'Planet';
                 @endphp
 
                 <details class="pi-planet pi-planet-toggle">
@@ -210,50 +210,50 @@
                                 @endif
                                 <div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div>
                             </div>
-                            <div class="pi-planet-meta"><i class="fa fa-map-marker"></i> {{ $planet->solar_system_name ?: 'Onbekend systeem' }}{{ $planet->solar_system_id ? ' (' . $planet->solar_system_id . ')' : '' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
+                            <div class="pi-planet-meta"><i class="fa fa-map-marker"></i> {{ $planet->solar_system_name ?: 'Unknown System' }}{{ $planet->solar_system_id ? ' (' . $planet->solar_system_id . ')' : '' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
-                        <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
+                        <div class="pi-planet-meta">Last Updated: {{ optional($planet->last_update)->diffForHumans() ?? 'Not synchronized yet' }}</div>
                     </div>
                     </summary>
                     <div class="pi-planet-body">
                     <div class="pi-grid">
-                        <div class="pi-metric"><div class="pi-metric-label">Gebouwen / pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
-                        <div class="pi-metric"><div class="pi-metric-label">Geschatte voorraadwaarde</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Structures / Pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Estimated Inventory Value</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Extractors</div><div class="pi-metric-value">{{ count($extractors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Processors</div><div class="pi-metric-value">{{ count($processors) }}</div></div>
-                        <div class="pi-metric"><div class="pi-metric-label">Opslag / launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
-                        <div class="pi-metric"><div class="pi-metric-label">Volgende extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
+                        <div class="pi-metric"><div class="pi-metric-label">Storage / Launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Next Extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
                     </div>
 
                     @if(count($stockByType))
-                        <div class="pi-building-title"><i class="fa fa-coins"></i> Voorraad en geschatte waarde</div>
+                        <div class="pi-building-title"><i class="fa fa-coins"></i> Inventory and Estimated Value</div>
                         @foreach($valuedItems as $item)
                             <div class="pi-building">
                                 <div style="display:flex;align-items:center;gap:9px">
                                     <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
-                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} stuks · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else prijs niet beschikbaar @endif</div></div>
+                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} units · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else price unavailable @endif</div></div>
                                 </div>
                                 <div class="pi-building-right">@if($item['total'] !== null)<strong>{{ number_format($item['total'], 0, ',', '.') }} ISK</strong>@else —@endif</div>
                             </div>
                         @endforeach
-                        <div class="pi-foot">Waarde is gebaseerd op ESI-gemiddelde prijs (of adjusted price als gemiddelde ontbreekt). Dit is een indicatie, geen gegarandeerde verkoopopbrengst.</div>
+                        <div class="pi-foot">Value is based on the ESI average price (or adjusted price when no average is available). This is an estimate, not guaranteed sale proceeds.</div>
                     @endif
 
                     @if(count($extractors))
-                        <div class="pi-building-title"><i class="fa fa-crosshairs"></i> Extractors · aandacht voor eindtijd en opbrengst</div>
+                        <div class="pi-building-title"><i class="fa fa-crosshairs"></i> Extractors · expiry and output monitoring</div>
                         @foreach($extractors as $pin)
                             @php
                                 $detail = $pin['_extractor'];
                                 $end = data_get($pin, 'expiry_time');
                                 $remaining = null;
-                                $status = 'Geen eindtijd';
+                                $status = 'No expiry time';
                                 $statusClass = '';
                                 if ($end) {
                                     try {
                                         $endAt = \Illuminate\Support\Carbon::parse($end);
                                         if ($endAt->year > 2000) {
                                             $remaining = $endAt->diffForHumans();
-                                            $status = $endAt->isPast() ? 'Verlopen' : ($endAt->diffInHours(now()) <= $alertHours ? 'Bijna klaar' : 'Loopt');
+                                            $status = $endAt->isPast() ? 'Expired' : ($endAt->diffInHours(now()) <= $alertHours ? 'Expiring Soon' : 'Active');
                                             $statusClass = $endAt->isPast() ? 'bad' : ($endAt->diffInHours(now()) <= $alertHours ? 'warn' : 'ok');
                                         }
                                     } catch (\Throwable $e) {}
@@ -263,9 +263,9 @@
                                 <div>
                                     <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     <div class="pi-building-info">
-                                        @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ data_get($detail, 'product_type_id') }}@else Product onbekend @endif
-                                        · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cyclus' : 'Opbrengst niet beschikbaar' }}
-                                        · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cyclus' : 'Cyclustijd onbekend' }}
+                                        @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ data_get($detail, 'product_type_id') }}@else Product unknown @endif
+                                        · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cycle' : 'Output unavailable' }}
+                                        · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cycle' : 'Unknown cycle time' }}
                                         · {{ count(data_get($detail, 'heads', [])) }} heads
                                     </div>
                                 </div>
@@ -278,13 +278,13 @@
                     @endif
 
                     @if(count($processors))
-                        <div class="pi-building-title"><i class="fa fa-cogs"></i> Productiegebouwen</div>
+                        <div class="pi-building-title"><i class="fa fa-cogs"></i> Production Facilities</div>
                         @foreach($processors as $pin)
                             @php
                                 $contents = $pin['_contents'];
                                 $contentSummary = [];
                                 foreach ($contents as $item) {
-                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' stuks';
+                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
                                 }
                             @endphp
                             <div class="pi-building">
@@ -292,30 +292,30 @@
                                     <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     <div class="pi-building-info">Schematic ID: {{ data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', '—')) }}</div>
                                 </div>
-                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
+                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No contents reported by ESI' }}</div>
                             </div>
                         @endforeach
                     @endif
 
                     @if(count($storage))
-                        <div class="pi-building-title"><i class="fa fa-cubes"></i> Opslag en launchpads</div>
+                        <div class="pi-building-title"><i class="fa fa-cubes"></i> Storage and Launchpads</div>
                         @foreach($storage as $pin)
                             @php
                                 $contents = data_get($pin, 'contents', []);
                                 $contentSummary = [];
                                 foreach ((array) $contents as $item) {
-                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' stuks';
+                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
                                 }
                             @endphp
                             <div class="pi-building">
                                 <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
-                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'Geen inhoud gemeld door ESI' }}</div>
+                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No contents reported by ESI' }}</div>
                             </div>
                         @endforeach
                     @endif
 
                     @if(count($otherPins))
-                        <div class="pi-building-title">Overige installaties</div>
+                        <div class="pi-building-title">Other Structures</div>
                         @foreach($otherPins as $pin)
                             <div class="pi-building">
                                 <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
@@ -329,11 +329,11 @@
             </div>
         </details>
     @empty
-        <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>Geen planeten gevonden</h4><p>Autoriseer je PI-karakters in SeAT en voer daarna <code>seat:pi:sync</code> uit.</p></div>
+        <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>No planets found</h4><p>Authorize your PI characters in SeAT and then run <code>seat:pi:sync</code> </p></div>
     @endforelse
 
     <div class="pi-foot">
-        Voorraadwaarde omvat alleen aantallen die ESI in de planeet-layout teruggeeft; lopende productie en niet-gerapporteerde voorraad zijn niet inbegrepen. Prijzen worden bijgewerkt via <code>seat:pi:prices</code>. Laatste sync: {{ now()->format('d-m-Y H:i') }}.
+        Inventory value includes only quantities reported by ESI in the planet layout; ongoing production and unreported inventory are not included. Prices are updated using <code>seat:pi:prices</code>. Last sync: {{ now()->format('d-m-Y H:i') }}.
     </div>
     <div class="text-center" style="padding-top:14px">{{ $planets->links() }}</div>
 </div>

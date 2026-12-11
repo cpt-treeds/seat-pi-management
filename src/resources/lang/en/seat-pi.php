@@ -5,6 +5,7 @@ return [
         'label' => 'Planetary Industry',
         'overview' => 'Overview',
         'planets' => 'Colonies',
+        'systems' => 'Systems',
     ],
     'permissions' => [
         'view_label' => 'View Planetary Industry',

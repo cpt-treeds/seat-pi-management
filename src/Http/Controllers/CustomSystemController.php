@@ -49,7 +49,7 @@ class CustomSystemController extends Controller
 
                 if ($match === null) {
                     return back()->withInput()->withErrors([
-                        'system_name' => 'Dit zonnestelsel is niet gevonden in ESI. Controleer de naam of vul handmatig de Solar System ID in.',
+                        'system_name' => 'This solar system could not be found in ESI. Check the name or enter the Solar System ID manually.',
                     ]);
                 }
 
@@ -59,7 +59,7 @@ class CustomSystemController extends Controller
             $systemData = $this->esi->solarSystem($solarSystemId);
         } catch (Throwable $exception) {
             return back()->withInput()->withErrors([
-                'system_name' => 'ESI kon dit zonnestelsel niet ophalen: ' . $exception->getMessage(),
+                'system_name' => 'ESI could not retrieve this solar system: ' . $exception->getMessage(),
             ]);
         }
 
@@ -80,8 +80,8 @@ class CustomSystemController extends Controller
         return redirect()->route('seatpi::systems')->with(
             'success',
             $systemData === null
-                ? 'Sterrensysteem toegevoegd.'
-                : "Sterrensysteem toegevoegd; {$imported} planeten uit ESI geïmporteerd."
+                ? 'Solar system added.'
+                : "Solar system added; {$imported} planets imported from ESI."
         );
     }
 
@@ -92,7 +92,7 @@ class CustomSystemController extends Controller
 
         if (! $record->solar_system_id) {
             return redirect()->route('seatpi::systems')->withErrors([
-                'solar_system_id' => 'Dit systeem heeft geen Solar System ID. Voeg eerst een ID toe.',
+                'solar_system_id' => 'This system does not have a Solar System ID. Add an ID first.',
             ]);
         }
 
@@ -101,13 +101,13 @@ class CustomSystemController extends Controller
             $imported = $this->syncSystemPlanets($system, $systemData);
         } catch (Throwable $exception) {
             return redirect()->route('seatpi::systems')->withErrors([
-                'esi' => 'ESI synchronisatie mislukt: ' . $exception->getMessage(),
+                'esi' => 'ESI synchronization failed: ' . $exception->getMessage(),
             ]);
         }
 
         return redirect()->route('seatpi::systems')->with(
             'success',
-            "{$imported} planeten vanuit ESI gesynchroniseerd."
+            "{$imported} planets synchronized from ESI."
         );
     }
 
@@ -165,20 +165,20 @@ class CustomSystemController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('seatpi::systems')->with('success', 'Planeet toegevoegd.');
+        return redirect()->route('seatpi::systems')->with('success', 'Planet added.');
     }
 
     public function destroySystem(int $system)
     {
         DB::table('seat_pi_custom_systems')->where('id', $system)->delete();
 
-        return redirect()->route('seatpi::systems')->with('success', 'Sterrensysteem en bijbehorende planeten verwijderd.');
+        return redirect()->route('seatpi::systems')->with('success', 'Solar system and associated planets deleted.');
     }
 
     public function destroyPlanet(int $planet)
     {
         DB::table('seat_pi_custom_planets')->where('id', $planet)->delete();
 
-        return redirect()->route('seatpi::systems')->with('success', 'Planeet verwijderd.');
+        return redirect()->route('seatpi::systems')->with('success', 'Planet deleted.');
     }
 }
