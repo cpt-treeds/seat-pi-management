@@ -2,9 +2,11 @@
 
 namespace EveScout\SeatPi\Http\Controllers;
 
+use EveScout\SeatPi\Models\MarketPrice;
 use EveScout\SeatPi\Models\PiCharacter;
 use EveScout\SeatPi\Models\Planet;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -12,15 +14,174 @@ class DashboardController extends Controller
     public function index()
     {
         $userId = auth()->user()->getAuthIdentifier();
-        $ownedCharacters = PiCharacter::query()->where('user_id', $userId)->where('opted_in', true);
+        $ownedCharacters = PiCharacter::query()
+            ->where('user_id', $userId)
+            ->where('opted_in', true);
 
         $characters = (clone $ownedCharacters)->count();
         $characterIds = (clone $ownedCharacters)->select('character_id');
-        $planets = Planet::query()->where('is_present', true)
-            ->whereIn('character_id', $characterIds)->count();
         $corporations = (clone $ownedCharacters)->distinct('corporation_id')->count('corporation_id');
         $alliances = (clone $ownedCharacters)->whereNotNull('alliance_id')
             ->distinct('alliance_id')->count('alliance_id');
+
+        $planetRows = Planet::query()
+            ->with('character')
+            ->where('is_present', true)
+            ->whereIn('character_id', $characterIds)
+            ->orderBy('character_id')
+            ->orderBy('planet_id')
+            ->get();
+
+        $typeIds = [];
+        foreach ($planetRows as $planet) {
+            foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
+                $productTypeId = (int) data_get($pin, 'extractor_details.product_type_id', 0);
+                if ($productTypeId > 0) {
+                    $typeIds[] = $productTypeId;
+                }
+
+                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                    $typeId = (int) data_get($item, 'type_id', 0);
+                    if ($typeId > 0) {
+                        $typeIds[] = $typeId;
+                    }
+                }
+            }
+        }
+
+        $marketPrices = MarketPrice::query()
+            ->whereIn('type_id', array_values(array_unique($typeIds)))
+            ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
+            ->keyBy('type_id');
+
+        $now = now();
+        $alertSeconds = (int) config('seat-pi.extractor_alert_hours', 12) * 3600;
+        $extractorRows = [];
+        $planetSummaries = [];
+        $estimatedRemainingValue = 0.0;
+        $estimatedDailyValue = 0.0;
+        $storedInventoryValue = 0.0;
+        $extractorCount = 0;
+        $expiredExtractors = 0;
+        $expiringSoon = 0;
+
+        foreach ($planetRows as $planet) {
+            $characterName = optional($planet->character)->character_name ?: ('Character ' . $planet->character_id);
+            $summary = [
+                'character_name' => $characterName,
+                'planet_type' => $planet->planet_type ?: 'Planet',
+                'solar_system_name' => $planet->solar_system_name ?: 'Unknown system',
+                'planet_id' => $planet->planet_id,
+                'extractors' => 0,
+                'next_expiry' => null,
+                'remaining_value' => 0.0,
+                'daily_value' => 0.0,
+                'inventory_value' => 0.0,
+            ];
+
+            foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
+                // Count ESI-reported contents from every pin, not only extractor pins.
+                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                    $typeId = (int) data_get($item, 'type_id', 0);
+                    $quantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
+                    $stockPrice = $marketPrices->get($typeId);
+                    $stockUnitPrice = $stockPrice
+                        ? (float) ($stockPrice->average_price ?: $stockPrice->adjusted_price)
+                        : 0.0;
+                    if ($typeId > 0 && $quantity > 0 && $stockUnitPrice > 0) {
+                        $summary['inventory_value'] += $quantity * $stockUnitPrice;
+                        $storedInventoryValue += $quantity * $stockUnitPrice;
+                    }
+                }
+
+                $details = data_get($pin, 'extractor_details', []);
+                if (empty($details) || !is_array($details)) {
+                    continue;
+                }
+
+                $extractorCount++;
+                $summary['extractors']++;
+                $expiryAt = null;
+                $expiryValue = data_get($pin, 'expiry_time', data_get($details, 'expiry_time'));
+
+                if ($expiryValue) {
+                    try {
+                        $parsedExpiry = Carbon::parse($expiryValue);
+                        if ($parsedExpiry->year > 2000) {
+                            $expiryAt = $parsedExpiry;
+                        }
+                    } catch (\Throwable $exception) {
+                        $expiryAt = null;
+                    }
+                }
+
+                $remainingSeconds = $expiryAt ? $now->diffInSeconds($expiryAt, false) : null;
+                if ($remainingSeconds !== null && $remainingSeconds < 0) {
+                    $expiredExtractors++;
+                } elseif ($remainingSeconds !== null && $remainingSeconds <= $alertSeconds) {
+                    $expiringSoon++;
+                }
+
+                $cycleTime = (int) data_get($details, 'cycle_time', 0);
+                $quantityPerCycle = (float) data_get($details, 'qty_per_cycle', 0);
+                $productTypeId = (int) data_get($details, 'product_type_id', 0);
+                $priceRow = $productTypeId > 0 ? $marketPrices->get($productTypeId) : null;
+                $unitPrice = $priceRow
+                    ? ((float) ($priceRow->average_price ?: $priceRow->adjusted_price))
+                    : 0.0;
+
+                $remainingQuantity = 0;
+                $remainingValue = 0.0;
+                $dailyValue = 0.0;
+
+                if ($remainingSeconds !== null && $remainingSeconds > 0 && $cycleTime > 0 && $quantityPerCycle > 0) {
+                    $remainingCycles = (int) floor($remainingSeconds / $cycleTime);
+                    $remainingQuantity = (int) floor($remainingCycles * $quantityPerCycle);
+                    if ($unitPrice > 0) {
+                        $remainingValue = $remainingQuantity * $unitPrice;
+                        $dailyValue = ($quantityPerCycle / $cycleTime) * 86400 * $unitPrice;
+                    }
+                }
+
+                $summary['remaining_value'] += $remainingValue;
+                $summary['daily_value'] += $dailyValue;
+                $estimatedRemainingValue += $remainingValue;
+                $estimatedDailyValue += $dailyValue;
+
+                if ($expiryAt && (!$summary['next_expiry'] || $expiryAt->lt($summary['next_expiry']))) {
+                    $summary['next_expiry'] = $expiryAt;
+                }
+
+                $extractorRows[] = [
+                    'character_name' => $characterName,
+                    'planet_type' => $summary['planet_type'],
+                    'solar_system_name' => $summary['solar_system_name'],
+                    'product_type_id' => $productTypeId,
+                    'expiry_at' => $expiryAt,
+                    'remaining_seconds' => $remainingSeconds,
+                    'remaining_label' => $expiryAt ? ($remainingSeconds < 0 ? 'Expired' : $expiryAt->diffForHumans($now)) : 'No expiry reported',
+                    'remaining_quantity' => $remainingQuantity,
+                    'remaining_value' => $remainingValue,
+                    'daily_value' => $dailyValue,
+                    'price_available' => $unitPrice > 0,
+                ];
+
+            }
+
+            $planetSummaries[] = $summary;
+        }
+
+        usort($extractorRows, function (array $a, array $b) {
+            if ($a['remaining_seconds'] === null) return 1;
+            if ($b['remaining_seconds'] === null) return -1;
+            return $a['remaining_seconds'] <=> $b['remaining_seconds'];
+        });
+
+        usort($planetSummaries, function (array $a, array $b) {
+            if ($a['next_expiry'] === null) return 1;
+            if ($b['next_expiry'] === null) return -1;
+            return $a['next_expiry']->getTimestamp() <=> $b['next_expiry']->getTimestamp();
+        });
 
         $byTier = DB::table('seat_pi_stock_ledger')
             ->join('seat_pi_characters', 'seat_pi_characters.character_id', '=', 'seat_pi_stock_ledger.character_id')
@@ -29,8 +190,24 @@ class DashboardController extends Controller
             ->select('seat_pi_types.tier', DB::raw('SUM(seat_pi_stock_ledger.quantity_delta) as quantity'))
             ->groupBy('seat_pi_types.tier')->get();
 
+        $planets = $planetRows->count();
+        $activeExtractors = max(0, $extractorCount - $expiredExtractors);
+
         return view('seat-pi::dashboard', compact(
-            'characters', 'planets', 'corporations', 'alliances', 'byTier'
+            'characters',
+            'planets',
+            'corporations',
+            'alliances',
+            'byTier',
+            'extractorCount',
+            'activeExtractors',
+            'expiredExtractors',
+            'expiringSoon',
+            'estimatedRemainingValue',
+            'estimatedDailyValue',
+            'storedInventoryValue',
+            'extractorRows',
+            'planetSummaries'
         ));
     }
 }

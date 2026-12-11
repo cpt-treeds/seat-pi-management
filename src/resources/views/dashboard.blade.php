@@ -1,35 +1,177 @@
 @extends('seat-pi::layout')
 
 @section('pi-content')
-<div class="row">
-    @foreach ([
-        'Characters' => $characters,
-        'Planets' => $planets,
-        'Corporations' => $corporations,
-        'Alliances' => $alliances,
-    ] as $label => $value)
-    <div class="col-lg-3 col-xs-6">
-        <div class="small-box bg-aqua">
-            <div class="inner"><h3>{{ number_format($value) }}</h3><p>{{ $label }}</p></div>
-            <div class="icon"><i class="fa fa-globe"></i></div>
+<style>
+.pi-overview .small-box{border-radius:7px;min-height:108px}
+.pi-overview .small-box h3{font-size:25px;white-space:normal}
+.pi-overview .small-box p{font-size:12px}
+.pi-overview .box{border-radius:7px}
+.pi-overview .table td,.pi-overview .table th{vertical-align:middle}
+.pi-overview .pi-status{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.pi-overview .pi-status.ok{background:#dff0d8;color:#3c763d}
+.pi-overview .pi-status.warn{background:#fcf8e3;color:#8a6d3b}
+.pi-overview .pi-status.bad{background:#f2dede;color:#a94442}
+.pi-overview .text-muted{font-size:11px}
+@media(max-width:767px){.pi-overview .small-box h3{font-size:20px}}
+</style>
+
+<div class="pi-overview">
+    <div class="row">
+        @foreach ([
+            ['label' => 'Characters', 'value' => number_format($characters), 'color' => 'bg-aqua', 'icon' => 'fa-user'],
+            ['label' => 'Planets', 'value' => number_format($planets), 'color' => 'bg-blue', 'icon' => 'fa-globe'],
+            ['label' => 'Active extractors', 'value' => number_format($activeExtractors), 'color' => 'bg-green', 'icon' => 'fa-crosshairs'],
+            ['label' => 'Expiring within alert window', 'value' => number_format($expiringSoon), 'color' => 'bg-yellow', 'icon' => 'fa-clock-o'],
+        ] as $metric)
+        <div class="col-lg-3 col-sm-6 col-xs-6">
+            <div class="small-box {{ $metric['color'] }}">
+                <div class="inner"><h3>{{ $metric['value'] }}</h3><p>{{ $metric['label'] }}</p></div>
+                <div class="icon"><i class="fa {{ $metric['icon'] }}"></i></div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-green"><i class="fa fa-line-chart"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Estimated remaining extractor value</span>
+                    <span class="info-box-number">{{ number_format($estimatedRemainingValue, 0, ',', '.') }} ISK</span>
+                    <span class="progress-description">Based on remaining full cycles and available ESI prices</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-aqua"><i class="fa fa-calendar"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Estimated ISK per 24 hours</span>
+                    <span class="info-box-number">{{ number_format($estimatedDailyValue, 0, ',', '.') }} ISK</span>
+                    <span class="progress-description">Current extractor rate, assuming programs continue</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 col-sm-6">
+            <div class="info-box">
+                <span class="info-box-icon bg-purple"><i class="fa fa-cubes"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Stored PI inventory value</span>
+                    <span class="info-box-number">{{ number_format($storedInventoryValue, 0, ',', '.') }} ISK</span>
+                    <span class="progress-description">ESI-reported contents only; separate from future extraction</span>
+                </div>
+            </div>
         </div>
     </div>
-    @endforeach
-</div>
-<div class="box box-primary">
-    <div class="box-header with-border"><h3 class="box-title">Recorded stock movements by PI tier</h3></div>
-    <div class="box-body table-responsive">
-        <table class="table table-striped">
-            <thead><tr><th>Tier</th><th>Net quantity</th></tr></thead>
-            <tbody>
-            @forelse($byTier as $row)
-                <tr><td>{{ $row->tier ?? 'Unclassified' }}</td><td>{{ number_format($row->quantity) }}</td></tr>
-            @empty
-                <tr><td colspan="2">No stock movements recorded yet.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
+
+    @if($expiredExtractors > 0)
+        <div class="alert alert-danger">
+            <i class="fa fa-exclamation-triangle"></i>
+            <strong>{{ number_format($expiredExtractors) }} extractor(s) expired.</strong>
+            Check the extractor list below and restart those programs in-game.
+        </div>
+    @endif
+
+    <div class="box box-primary">
+        <div class="box-header with-border">
+            <h3 class="box-title"><i class="fa fa-hourglass-half"></i> Extractors ending soon</h3>
+        </div>
+        <div class="box-body table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Character</th><th>Planet</th><th>System</th><th>Product type</th><th>Time remaining</th><th>Estimated remaining output</th><th>Estimated value</th></tr></thead>
+                <tbody>
+                @forelse($extractorRows as $extractor)
+                    <tr>
+                        <td>{{ $extractor['character_name'] }}</td>
+                        <td>{{ $extractor['planet_type'] }}</td>
+                        <td>{{ $extractor['solar_system_name'] }}</td>
+                        <td>{{ $extractor['product_type_id'] ?: 'Unknown' }}</td>
+                        <td>
+                            @if($extractor['remaining_seconds'] === null)
+                                <span class="pi-status">No expiry data</span>
+                            @elseif($extractor['remaining_seconds'] < 0)
+                                <span class="pi-status bad">Expired</span>
+                            @elseif($extractor['remaining_seconds'] <= (int) config('seat-pi.extractor_alert_hours', 12) * 3600)
+                                <span class="pi-status warn">{{ $extractor['remaining_label'] }}</span>
+                            @else
+                                <span class="pi-status ok">{{ $extractor['remaining_label'] }}</span>
+                            @endif
+                            @if($extractor['expiry_at'])
+                                <div class="text-muted">{{ $extractor['expiry_at']->timezone(config('app.timezone'))->format('d-m-Y H:i') }}</div>
+                            @endif
+                        </td>
+                        <td>{{ $extractor['remaining_quantity'] > 0 ? number_format($extractor['remaining_quantity']) : '—' }}</td>
+                        <td>
+                            @if($extractor['price_available'])
+                                {{ number_format($extractor['remaining_value'], 0, ',', '.') }} ISK
+                            @else
+                                <span class="text-muted">Price unavailable</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7">No extractor programs found in the synchronized colony data.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="box-footer text-muted">
+            Remaining output is an estimate using complete cycles before the ESI expiry timestamp. Actual output can differ; extractor heads, depletion, downtime and interrupted programs are not simulated.
+        </div>
     </div>
+
+    <div class="box box-info">
+        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-globe"></i> Planet overview</h3></div>
+        <div class="box-body table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Character</th><th>Planet</th><th>Solar system</th><th>Extractors</th><th>Next expiry</th><th>Remaining extractor value</th><th>Stored inventory</th></tr></thead>
+                <tbody>
+                @forelse($planetSummaries as $planet)
+                    <tr>
+                        <td>{{ $planet['character_name'] }}</td>
+                        <td>{{ $planet['planet_type'] }} <span class="text-muted">#{{ $planet['planet_id'] }}</span></td>
+                        <td>{{ $planet['solar_system_name'] }}</td>
+                        <td>{{ number_format($planet['extractors']) }}</td>
+                        <td>
+                            @if($planet['next_expiry'])
+                                {{ $planet['next_expiry']->timezone(config('app.timezone'))->format('d-m H:i') }}
+                                <div class="text-muted">{{ $planet['next_expiry']->diffForHumans(now()) }}</div>
+                            @else
+                                <span class="text-muted">No expiry reported</span>
+                            @endif
+                        </td>
+                        <td>{{ number_format($planet['remaining_value'], 0, ',', '.') }} ISK</td>
+                        <td>{{ number_format($planet['inventory_value'], 0, ',', '.') }} ISK</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7">No colonies found. Authorize PI characters and run <code>php artisan seat:pi:sync</code>.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="box box-default">
+        <div class="box-header with-border"><h3 class="box-title">Recorded stock movements by PI tier</h3></div>
+        <div class="box-body table-responsive">
+            <table class="table table-striped">
+                <thead><tr><th>Tier</th><th>Net quantity</th></tr></thead>
+                <tbody>
+                @forelse($byTier as $row)
+                    <tr><td>{{ $row->tier ?? 'Unclassified' }}</td><td>{{ number_format($row->quantity) }}</td></tr>
+                @empty
+                    <tr><td colspan="2">No stock movements recorded yet.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="text-muted">
+        Corporations: {{ number_format($corporations) }} · Alliances: {{ number_format($alliances) }}.
+        Values use ESI average price, falling back to adjusted price. This is an indicative gross value, not guaranteed sale proceeds; taxes, broker fees, hauling and market liquidity are excluded.
+        Last rendered: {{ now()->format('d-m-Y H:i:s') }}.
+    </p>
 </div>
-<p class="text-muted">Only opted-in, authorized characters are included. ESI colony data may be stale.</p>
 @stop

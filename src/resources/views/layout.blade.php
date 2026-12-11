@@ -7,7 +7,7 @@
 <div class="row">
     <div class="col-md-12">
         <ul class="nav nav-tabs">
-            <li><a href="{{ route('seatpi::dashboard') }}">Dashboard</a></li>
+            <li><a href="{{ route('seatpi::dashboard') }}">Overview</a></li>
             <li><a href="{{ route('seatpi::planets') }}">Planets</a></li>
         </ul>
         <div class="tab-content" style="padding-top: 15px">
