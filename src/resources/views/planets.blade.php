@@ -218,7 +218,9 @@
                     <div class="pi-planet-body">
                     <div class="pi-grid">
                         <div class="pi-metric"><div class="pi-metric-label">Gebouwen / pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
+                        @if($canViewFinance)
                         <div class="pi-metric"><div class="pi-metric-label">Geschatte voorraadwaarde</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
+                        @endif
                         <div class="pi-metric"><div class="pi-metric-label">Extractors</div><div class="pi-metric-value">{{ count($extractors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Processors</div><div class="pi-metric-value">{{ count($processors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Opslag / launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
@@ -231,12 +233,16 @@
                             <div class="pi-building">
                                 <div style="display:flex;align-items:center;gap:9px">
                                     <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
-                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} stuks · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else prijs niet beschikbaar @endif</div></div>
+                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} stuks @if($canViewFinance) · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else prijs niet beschikbaar @endif @endif</div></div>
                                 </div>
+                                @if($canViewFinance)
                                 <div class="pi-building-right">@if($item['total'] !== null)<strong>{{ number_format($item['total'], 0, ',', '.') }} ISK</strong>@else —@endif</div>
+                                @endif
                             </div>
                         @endforeach
+                        @if($canViewFinance)
                         <div class="pi-foot">Waarde is gebaseerd op ESI-gemiddelde prijs (of adjusted price als gemiddelde ontbreekt). Dit is een indicatie, geen gegarandeerde verkoopopbrengst.</div>
+                        @endif
                     @endif
 
                     @if(count($extractors))
