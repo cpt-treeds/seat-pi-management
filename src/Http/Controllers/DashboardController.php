@@ -16,6 +16,11 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
+        $canViewOverview = $user->can('seat-pi.overview');
+        $canViewExtractors = $user->can('seat-pi.extractors');
+        abort_unless($canViewOverview || $canViewExtractors, 403);
+
         $priceSources = [
             'janice_amarr' => 'Janice Amarr',
             'janice_jita' => 'Janice Jita',
@@ -33,7 +38,8 @@ class DashboardController extends Controller
             'esi_average' => 'average_price',
             'esi_adjusted' => 'adjusted_price',
         ][$selectedPriceSource];
-        $canViewFinance = $request->user()->can('seat-pi.finance');
+        $canViewFinance = $user->can('seat-pi.finance');
+        $canViewStock = $user->can('seat-pi.stock');
         $userId = auth()->user()->getAuthIdentifier();
         $ownedCharacters = PiCharacter::query()
             ->where('user_id', $userId)
@@ -288,7 +294,10 @@ class DashboardController extends Controller
             'planetSummaries',
             'priceSources',
             'selectedPriceSource',
-            'canViewFinance'
+            'canViewFinance',
+            'canViewOverview',
+            'canViewExtractors',
+            'canViewStock'
         ));
     }
 }
