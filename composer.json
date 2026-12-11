@@ -3,6 +3,13 @@
   "description": "Corporation and alliance Planetary Industry management for SeAT 5",
   "type": "seat-plugin",
   "license": "MIT",
+  "authors": [
+    {
+      "name": "Cpt Treeds",
+      "homepage": "https://github.com/cpt-treeds",
+      "role": "Creator and maintainer"
+    }
+  ],
   "require": {
     "php": "^8.2",
     "eveseat/services": "^5.1",
