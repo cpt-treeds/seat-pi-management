@@ -1,10 +1,10 @@
 <?php
 
-namespace EveScout\\SeatPi\\Services;
+namespace EveScout\SeatPi\Services;
 
 use RuntimeException;
-use Seat\\Eveapi\\Models\\RefreshToken;
-use Seat\\Services\\Contracts\\EsiClient;
+use Seat\Eveapi\Models\RefreshToken;
+use Seat\Services\Contracts\EsiClient;
 
 class SeatTokenResolver
 {
