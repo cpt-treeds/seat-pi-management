@@ -12,11 +12,10 @@ use Throwable;
 class RefreshPricesCommand extends Command
 {
     protected $signature = 'seat:pi:prices';
-    protected $description = 'Refresh PI prices from Janice, with ESI fallback';
+    protected $description = 'Refresh PI prices from Janice Amarr/Jita and ESI';
 
     public function handle(EsiPiClient $esi, JanicePriceProvider $janice): int
     {
-        // Always refresh ESI first so adjusted/average prices remain available as fallback.
         foreach ($esi->marketPrices() as $row) {
             MarketPrice::updateOrCreate(
                 ['type_id' => $row['type_id']],
@@ -30,39 +29,35 @@ class RefreshPricesCommand extends Command
 
         $apiKey = (string) config('seat-pi.janice_api_key', '');
         if ($apiKey === '') {
-            $this->warn('Janice API key is not configured; ESI prices remain active.');
+            $this->warn('Janice API key is not configured; ESI prices remain available.');
             return self::SUCCESS;
         }
 
         $typeIds = MarketPrice::query()->pluck('type_id')->map(fn ($id) => (int) $id)->all();
+        $typeIds = array_merge($typeIds, DB::table('seat_pi_types')->pluck('type_id')->map(fn ($id) => (int) $id)->all());
+        $typeIds = array_values(array_unique(array_filter($typeIds)));
+        $markets = (array) config('seat-pi.janice_markets', ['amarr' => 115, 'jita' => 2]);
 
-        try {
-            // Include PI types even if ESI has not returned a market-price row for them yet.
-            $typeIds = array_merge(
-                $typeIds,
-                DB::table('seat_pi_types')->pluck('type_id')->map(fn ($id) => (int) $id)->all()
-            );
-
-            $janicePrices = $janice->prices($typeIds);
-            foreach ($janicePrices as $typeId => $sellPrice) {
-                MarketPrice::updateOrCreate(
-                    ['type_id' => $typeId],
-                    [
-                        'average_price' => $sellPrice,
-                        'price_updated_at' => now(),
-                    ]
-                );
+        foreach (['amarr', 'jita'] as $marketName) {
+            $marketId = (int) ($markets[$marketName] ?? 0);
+            if ($marketId <= 0) {
+                $this->warn("Janice {$marketName} market ID is not configured.");
+                continue;
             }
 
-            $this->info(sprintf(
-                'Prices refreshed: %d item IDs considered; %d Janice prices (market ID %d).',
-                count(array_unique($typeIds)),
-                count($janicePrices),
-                (int) config('seat-pi.janice_market', 115)
-            ));
-        } catch (Throwable $exception) {
-            // Keep the ESI values written above; never expose credentials in console output.
-            $this->warn('Janice refresh failed; ESI prices remain active. ' . $exception->getMessage());
+            try {
+                $prices = $janice->prices($typeIds, $marketId);
+                $column = $marketName === 'amarr' ? 'janice_amarr_price' : 'janice_jita_price';
+                foreach ($prices as $typeId => $sellPrice) {
+                    MarketPrice::updateOrCreate(['type_id' => $typeId], [
+                        $column => $sellPrice,
+                        'price_updated_at' => now(),
+                    ]);
+                }
+                $this->info(sprintf('Janice %s: refreshed %d prices (market ID %d).', ucfirst($marketName), count($prices), $marketId));
+            } catch (Throwable $exception) {
+                $this->warn("Janice {$marketName} refresh failed; existing prices were kept. " . $exception->getMessage());
+            }
         }
 
         return self::SUCCESS;
