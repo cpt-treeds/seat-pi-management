@@ -63,6 +63,8 @@ class PlanetController extends Controller
 
         return view('seat-pi::planets', [
             'canViewFinance' => $request->user()->can('seat-pi.finance'),
+            'canViewStock' => $request->user()->can('seat-pi.stock'),
+            'canViewExtractors' => $request->user()->can('seat-pi.extractors'),
             'planets' => $paginatedPlanets,
             'characters' => $characters,
             'selectedCharacterId' => $selectedCharacterId,
