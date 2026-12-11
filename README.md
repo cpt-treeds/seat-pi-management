@@ -2,6 +2,13 @@
 
 SeAT 5 package for opt-in Planetary Industry colony management and reporting.
 
+## Credits
+
+SeAT PI Management is created and maintained by **Cpt Treeds**.
+
+- GitHub: [@cpt-treeds](https://github.com/cpt-treeds)
+- Project: [cpt-treeds/seat-pi-management](https://github.com/cpt-treeds/seat-pi-management)
+
 ## Target platform
 
 - SeAT 5.0.107 (Laravel 10)
