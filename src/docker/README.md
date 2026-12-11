@@ -66,3 +66,27 @@ Packagist or another Composer repository reachable by the SeAT image.
 
 See the official [SeAT developer installation guide](https://eveseat.github.io/docs/developer_guides/developer_installation/)
 and [community package guide](https://eveseat.github.io/docs/community_packages/).
+
+
+## Janice market price provider
+
+The PI price refresh command keeps ESI average/adjusted prices as a fallback and,
+when a Janice API key is configured, overrides available item prices with
+Janice's five-day median sell price. The default Janice market is Amarr
+(market ID 115); change it if you want another Janice market.
+
+Add these values to the SeAT application's environment file (for the Docker
+installation above, normally `/opt/seat-docker/.env`):
+
+```dotenv
+SEAT_PI_JANICE_API_KEY=your_new_janice_api_key
+SEAT_PI_JANICE_MARKET=115
+```
+
+Never commit the API key to Git. After changing environment values, recreate or
+restart the SeAT application container and refresh Laravel's cached config:
+
+```bash
+docker exec seat-docker-front-1 php artisan config:clear
+docker exec seat-docker-front-1 php artisan seat:pi:prices
+```
