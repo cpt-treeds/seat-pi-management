@@ -41,7 +41,17 @@
 .pi-title{font-size:20px;font-weight:700;color:#f4f7f9}.pi-sub{font-size:12px;color:#91a1ab;margin-top:3px}
 .pi-char{margin:0 0 18px}.pi-char-head{padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px 7px 0 0}
 .pi-char-name{font-weight:700;color:#fff;font-size:16px;display:flex;align-items:center;gap:10px}.pi-eve-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;border-radius:5px;background:#0a1116;border:1px solid #344650;padding:2px}.pi-eve-icon.sm{width:34px;height:34px}.pi-eve-icon.portrait{width:48px;height:48px;border-radius:50%}.pi-planet-orb{width:46px;height:46px;display:inline-block;flex:none;border-radius:50%;border:1px solid #52616a;box-shadow:0 0 12px rgba(80,160,190,.18);background:radial-gradient(circle at 32% 28%,#c9b8a0 0%,#826f5a 22%,#493e37 52%,#151b20 76%)}.pi-char-meta{font-size:11px;color:#9eafb9;margin-top:3px}
-.pi-planet{border:1px solid #293943;border-top:0;background:#10181e;padding:13px;margin-bottom:12px}
+.pi-planet{border:1px solid #293943;border-top:0;background:#10181e;padding:0;margin-bottom:12px}
+.pi-planet-summary{list-style:none;cursor:pointer;padding:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.pi-planet-summary::-webkit-details-marker,.pi-char-summary::-webkit-details-marker{display:none}
+.pi-planet-summary:after{content:'＋ Details';font-size:11px;color:#8fbac4;margin-left:auto}
+.pi-planet-toggle[open]>.pi-planet-summary:after{content:'－ Verberg details'}
+.pi-planet-body{padding:0 13px 13px}
+.pi-char-toggle{margin:0 0 18px}
+.pi-char-summary{list-style:none;cursor:pointer;padding:10px 13px;background:#17232b;border:1px solid #30414b;border-radius:7px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pi-char-summary:after{content:'＋ Toon planeten';font-size:11px;color:#8fbac4;white-space:nowrap}
+.pi-char-toggle[open]>.pi-char-summary:after{content:'－ Verberg planeten'}
+.pi-char-toggle>.pi-char-body{padding-top:0}
 .pi-planet-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
 .pi-planet-name{font-size:15px;font-weight:700;color:#f0f5f8}.pi-planet-meta{font-size:11px;color:#8fa1ac}
 .pi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
@@ -88,10 +98,16 @@
             $character = $characterPlanets->first()->character;
             $characterName = optional($character)->character_name ?: ('Character ' . $characterId);
         @endphp
-        <section class="pi-char">
-            <div class="pi-char-head">
-                <div class="pi-char-name"><img class="pi-eve-icon portrait" loading="lazy" src="https://images.evetech.net/characters/{{ $characterId }}/portrait?size=64" alt="" onerror="this.hidden=true"><span>{{ $characterName }}</span></div>
-                <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planeten</div>
+        <details class="pi-char-toggle" open>
+            <summary class="pi-char-summary">
+                <div>
+                    <div class="pi-char-name"><img class="pi-eve-icon portrait" loading="lazy" src="https://images.evetech.net/characters/{{ $characterId }}/portrait?size=64" alt="" onerror="this.hidden=true"><span>{{ $characterName }}</span></div>
+                    <div class="pi-char-meta">{{ optional($character)->corporation_name ?: ('Corporation ' . $characterPlanets->first()->corporation_id) }} · {{ $characterPlanets->count() }} planeten</div>
+                </div>
+            </summary>
+            <div class="pi-char-body">
+            {{-- Character planet list --}}
+            <div class="pi-char-head" style="display:none">
             </div>
 
             @foreach($characterPlanets as $planet)
@@ -168,7 +184,8 @@
                     $planetType = $planet->planet_type ?: 'Planeet';
                 @endphp
 
-                <article class="pi-planet">
+                <details class="pi-planet pi-planet-toggle">
+                    <summary class="pi-planet-summary">
                     <div class="pi-planet-head">
                         <div>
                             <div style="display:flex;align-items:center;gap:10px"><span class="pi-planet-orb" aria-hidden="true"></span><div class="pi-planet-name">{{ $planetType }} <span class="pi-planet-meta">#{{ $planet->planet_id }}</span></div></div>
@@ -176,7 +193,8 @@
                         </div>
                         <div class="pi-planet-meta">Laatst bijgewerkt: {{ optional($planet->last_update)->diffForHumans() ?? 'Nog niet gesynchroniseerd' }}</div>
                     </div>
-
+                    </summary>
+                    <div class="pi-planet-body">
                     <div class="pi-grid">
                         <div class="pi-metric"><div class="pi-metric-label">Gebouwen / pins</div><div class="pi-metric-value">{{ $totalPins }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Geschatte voorraadwaarde</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
@@ -284,9 +302,11 @@
                             </div>
                         @endforeach
                     @endif
-                </article>
+                    </div>
+                </details>
             @endforeach
-        </section>
+            </div>
+        </details>
     @empty
         <div class="pi-empty"><i class="fa fa-globe fa-2x"></i><h4>Geen planeten gevonden</h4><p>Autoriseer je PI-karakters in SeAT en voer daarna <code>seat:pi:sync</code> uit.</p></div>
     @endforelse
