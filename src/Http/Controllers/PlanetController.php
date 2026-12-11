@@ -1,26 +1,42 @@
 <?php
 
-namespace EveScout\SeatPi\Http\Controllers;
+namespace EveScout\\SeatPi\\Http\\Controllers;
 
-use EveScout\SeatPi\Models\Planet;
-use EveScout\SeatPi\Models\PiCharacter;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
+use EveScout\\SeatPi\\Models\\Planet;
+use EveScout\\SeatPi\\Models\\PiCharacter;
+use Illuminate\\Http\\Request;
+use Illuminate\\Routing\\Controller;
 
 class PlanetController extends Controller
 {
     public function index(Request $request)
     {
         $userId = $request->user()->getAuthIdentifier();
-        $ownedCharacterIds = PiCharacter::query()
+
+        $characters = PiCharacter::query()
             ->where('user_id', $userId)
             ->where('opted_in', true)
-            ->select('character_id');
+            ->orderBy('character_name')
+            ->get(['character_id', 'character_name', 'corporation_name']);
+
+        $ownedCharacterIds = $characters->pluck('character_id');
+        $selectedCharacterId = $request->filled('character_id')
+            ? (int) $request->input('character_id')
+            : null;
+
+        // Ignore an invalid or foreign character ID rather than exposing its planets.
+        if ($selectedCharacterId && !$ownedCharacterIds->contains($selectedCharacterId)) {
+            abort(404);
+        }
 
         $query = Planet::query()
             ->with('character')
             ->where('is_present', true)
             ->whereIn('character_id', $ownedCharacterIds);
+
+        if ($selectedCharacterId) {
+            $query->where('character_id', $selectedCharacterId);
+        }
 
         if ($request->filled('corporation_id')) {
             $query->where('corporation_id', $request->integer('corporation_id'));
@@ -30,12 +46,10 @@ class PlanetController extends Controller
             $query->where('alliance_id', $request->integer('alliance_id'));
         }
 
-        if ($request->filled('character_id')) {
-            $query->where('character_id', $request->integer('character_id'));
-        }
-
         return view('seat-pi::planets', [
-            'planets' => $query->orderBy('character_id')->orderBy('planet_id')->paginate(50),
+            'planets' => $query->orderBy('character_id')->orderBy('planet_id')->paginate(50)->withQueryString(),
+            'characters' => $characters,
+            'selectedCharacterId' => $selectedCharacterId,
         ]);
     }
 }
