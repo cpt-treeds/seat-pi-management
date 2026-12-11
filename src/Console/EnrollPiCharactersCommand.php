@@ -1,10 +1,10 @@
 <?php
 
-namespace EveScout\\SeatPi\\Console;
+namespace EveScout\SeatPi\Console;
 
-use EveScout\\SeatPi\\Models\\PiCharacter;
-use Illuminate\\Console\\Command;
-use Seat\\Eveapi\\Models\\RefreshToken;
+use EveScout\SeatPi\Models\PiCharacter;
+use Illuminate\Console\Command;
+use Seat\Eveapi\Models\RefreshToken;
 
 class EnrollPiCharactersCommand extends Command
 {
