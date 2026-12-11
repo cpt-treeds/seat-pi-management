@@ -16,4 +16,9 @@ return [
         'description' => 'seat-pi::permissions.finance_description',
         'division' => 'financial',
     ],
+    'settings' => [
+        'label' => 'seat-pi::permissions.settings_label',
+        'description' => 'seat-pi::permissions.settings_description',
+        'division' => 'industrial',
+    ],
 ];
