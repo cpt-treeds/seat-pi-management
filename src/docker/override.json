@@ -1,8 +1,8 @@
 {
   "autoload": {
-    "EveScout\\\\SeatPi\\\\": "packages/evescout/seat-pi/src/"
+    "EveScout\\SeatPi\\": "packages/evescout/seat-pi/src/"
   },
   "providers": [
-    "EveScout\\\\SeatPi\\\\SeatPiServiceProvider"
+    "EveScout\\SeatPi\\SeatPiServiceProvider"
   ]
 }

@@ -5,12 +5,15 @@
   "license": "MIT",
   "require": {
     "php": "^8.2",
-    "illuminate/support": "^11.0|^12.0",
-    "guzzlehttp/guzzle": "^7.8"
+    "illuminate/support": "^10.0",
+    "guzzlehttp/guzzle": "^7.8",
+    "eveseat/services": "^5.0.1",
+    "eveseat/eveapi": "^5.0",
+    "eveseat/web": "^5.0"
   },
   "autoload": {
     "psr-4": {
-      "EveScout\\SeatPi\\": "src/docker/"
+      "EveScout\\SeatPi\\": "src/"
     }
   },
   "extra": {
@@ -21,14 +24,12 @@
     }
   },
   "scripts": {
-    "test": "phpunit"
+    "test": "phpunit",
+    "validate": "composer validate --strict"
   },
-  "require": {
-        "eveseat/services": "^5.0.1",
-        "eveseat/eveapi": "^5.0",
-        "eveseat/web": "^5.0", 
-    },
   "require-dev": {
-    "phpunit/phpunit": "^11.0"
-  }
+    "phpunit/phpunit": "^10.0"
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
 }
