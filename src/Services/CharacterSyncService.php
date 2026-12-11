@@ -3,23 +3,22 @@
 namespace EveScout\SeatPi\Services;
 
 use EveScout\SeatPi\Models\Planet;
+use Seat\Eveapi\Models\RefreshToken;
 use EveScout\SeatPi\Models\PiCharacter;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Arr;
 
 class CharacterSyncService
 {
     public function __construct(private EsiPiClient $esi) {}
 
-    public function sync(PiCharacter $character, string $accessToken): int
+    public function sync(PiCharacter $character, RefreshToken $token): int
     {
-        $colonies = $this->esi->planets($character->character_id, $accessToken);
+        $colonies = $this->esi->planets($character->character_id, $token);
         $seen = [];
 
         foreach ($colonies as $colony) {
             $planetId = (int) $colony['planet_id'];
             $seen[] = $planetId;
-            $layout = $this->esi->planet($character->character_id, $planetId, $accessToken);
+            $layout = $this->esi->planet($character->character_id, $planetId, $token);
 
             Planet::updateOrCreate(
                 ['character_id' => $character->character_id, 'planet_id' => $planetId],
