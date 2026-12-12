@@ -120,6 +120,8 @@ class DashboardController extends Controller
         $storedInventoryValue = 0.0;
         $storedInventoryQuantity = 0;
         $storedInventoryVolume = 0.0;
+        $inventoryByType = [];
+        $launchpadTypeIds = [2542, 2543, 2544, 2552, 2555, 2556, 2557];
         $extractorCount = 0;
         $planetsNeedRestart = 0;
         $expiredExtractors = 0;
@@ -148,6 +150,23 @@ class DashboardController extends Controller
                     $typeId = (int) data_get($item, 'type_id', 0);
                     $quantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
                     if ($typeId > 0 && $quantity > 0) {
+                        if (!isset($inventoryByType[$typeId])) {
+                            $inventoryByType[$typeId] = [
+                                'type_id' => $typeId,
+                                'quantity' => 0,
+                                'launchpad_quantity' => 0,
+                                'other_quantity' => 0,
+                                'planet_ids' => [],
+                            ];
+                        }
+                        $inventoryByType[$typeId]['quantity'] += $quantity;
+                        if (in_array((int) data_get($pin, 'type_id', 0), $launchpadTypeIds, true)) {
+                            $inventoryByType[$typeId]['launchpad_quantity'] += $quantity;
+                        } else {
+                            $inventoryByType[$typeId]['other_quantity'] += $quantity;
+                        }
+                        $inventoryByType[$typeId]['planet_ids'][$planet->planet_id] = true;
+
                         $summary['inventory_quantity'] += $quantity;
                         $storedInventoryQuantity += $quantity;
 
@@ -267,6 +286,17 @@ class DashboardController extends Controller
             ->select('seat_pi_types.tier', DB::raw('SUM(seat_pi_stock_ledger.quantity_delta) as quantity'))
             ->groupBy('seat_pi_types.tier')->get();
 
+        foreach ($inventoryByType as &$inventoryItem) {
+            $inventoryItem['planet_count'] = count($inventoryItem['planet_ids']);
+            unset($inventoryItem['planet_ids']);
+            $inventoryItem['value'] = $inventoryItem['quantity'] * $priceFor($marketPrices->get($inventoryItem['type_id']));
+        }
+        unset($inventoryItem);
+        $inventoryByType = array_values($inventoryByType);
+        usort($inventoryByType, function (array $a, array $b) {
+            return $b['quantity'] <=> $a['quantity'];
+        });
+
         $planets = $planetRows->count();
         $activeExtractors = max(0, $extractorCount - $expiredExtractors);
         $estimatedTotalValue = $estimatedRemainingValue + $storedInventoryValue;
@@ -288,6 +318,7 @@ class DashboardController extends Controller
             'storedInventoryValue',
             'storedInventoryQuantity',
             'storedInventoryVolume',
+            'inventoryByType',
             'extractorRows',
             'planetSummaries',
             'priceSources',
