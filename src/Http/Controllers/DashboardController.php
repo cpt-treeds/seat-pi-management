@@ -90,7 +90,7 @@ class DashboardController extends Controller
         $typeVolumes = [];
         foreach (array_values(array_unique($inventoryTypeIds)) as $inventoryTypeId) {
             $typeVolumes[$inventoryTypeId] = Cache::remember(
-                'seat-pi.type-volume.' . $inventoryTypeId,
+                'seat-pi.type-data.' . $inventoryTypeId,
                 now()->addDays(30),
                 function () use ($inventoryTypeId) {
                     try {
@@ -99,14 +99,17 @@ class DashboardController extends Controller
                             ->get("https://sde.evetech.net/tranquility/latest/types/{$inventoryTypeId}.json");
 
                         if (!$response->successful()) {
-                            return ['volume' => null];
+                            return ['volume' => null, 'name' => null];
                         }
 
                         $volume = data_get($response->json(), 'volume');
 
-                        return ['volume' => is_numeric($volume) && (float) $volume >= 0 ? (float) $volume : null];
+                        return [
+                            'volume' => is_numeric($volume) && (float) $volume >= 0 ? (float) $volume : null,
+                            'name' => data_get($response->json(), 'name.en'),
+                        ];
                     } catch (\Throwable $exception) {
-                        return ['volume' => null];
+                        return ['volume' => null, 'name' => null];
                     }
                 }
             );
@@ -298,7 +301,10 @@ class DashboardController extends Controller
             ->pluck('type_name', 'type_id');
 
         foreach ($inventoryByType as &$inventoryItem) {
-            $inventoryItem['type_name'] = $inventoryTypeNames[$inventoryItem['type_id']] ?? ('Type ' . $inventoryItem['type_id']);
+            $typeId = $inventoryItem['type_id'];
+            $inventoryItem['type_name'] = $inventoryTypeNames[$typeId]
+                ?? ($typeVolumes[$typeId]['name'] ?? null)
+                ?? ('Type ' . $typeId);
         }
         unset($inventoryItem);
         $inventoryByType = array_values($inventoryByType);
