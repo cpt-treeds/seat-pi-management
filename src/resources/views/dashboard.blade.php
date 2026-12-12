@@ -101,6 +101,37 @@
 
     @endif
 
+    <div class="box box-success">
+        <div class="box-header with-border">
+            <h3 class="box-title"><i class="fa fa-cubes"></i> PI inventory across all planets</h3>
+        </div>
+        <div class="box-body table-responsive">
+            <p class="text-muted">Quantities are grouped by item type across every synchronized planet, including Launchpads and Storage Facilities. Each pin's contents are counted once.</p>
+            <table class="table table-striped">
+                <thead><tr><th>Item</th><th>Total units</th><th>In Launchpads</th><th>In other structures</th><th>Planets</th>@if($canViewFinance)<th>Estimated value</th>@endif</tr></thead>
+                <tbody>
+                @forelse($inventoryByType as $item)
+                    <tr>
+                        <td>
+                            <span class="pi-product-type">
+                                <img class="pi-product-icon" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=32" alt="" loading="lazy" onerror="this.style.display='none'">
+                                <span>{{ $item['type_name'] }}</span>
+                            </span>
+                        </td>
+                        <td><strong>{{ number_format($item['quantity'], 0, ',', '.') }}</strong></td>
+                        <td>{{ number_format($item['launchpad_quantity'], 0, ',', '.') }}</td>
+                        <td>{{ number_format($item['other_quantity'], 0, ',', '.') }}</td>
+                        <td>{{ number_format($item['planet_count']) }}</td>
+                        @if($canViewFinance)<td>{{ $item['value'] > 0 ? number_format($item['value'], 0, ',', '.') . ' ISK' : '—' }}</td>@endif
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ $canViewFinance ? 6 : 5 }}">No inventory was reported by ESI in the synchronized colony layouts.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <style>
         .pi-product-type{display:inline-flex;align-items:center;gap:8px;min-height:32px}
         .pi-product-icon{width:32px;height:32px;object-fit:contain;border:1px solid rgba(140,160,175,.25);border-radius:4px;background:#111820}
