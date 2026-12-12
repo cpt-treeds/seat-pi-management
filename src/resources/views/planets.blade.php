@@ -120,7 +120,7 @@
 
                     foreach ($pins as $pin) {
                         $typeId = (int) data_get($pin, 'type_id', 0);
-                        $name = $pinNames[$typeId] ?? ('Installation Type ' . ($typeId ?: 'unknown'));
+                        $name = $typeNames[$typeId] ?? $pinNames[$typeId] ?? 'Unknown installation';
                         $pin['_display_name'] = $name;
                         $pin['_type_id'] = $typeId;
                         $extractor = data_get($pin, 'extractor_details');
@@ -267,7 +267,7 @@
                                 <div>
                                     <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     <div class="pi-building-info">
-                                        @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ data_get($detail, 'product_type_id') }}@else Product unknown @endif
+                                        @if(data_get($detail, 'product_type_id'))<img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ data_get($detail, 'product_type_id') }}/icon?size=64" alt="" onerror="this.hidden=true"> Product: {{ $typeNames[(int) data_get($detail, 'product_type_id')] ?? 'Unknown product' }}@else Product unknown @endif
                                         · {{ data_get($detail, 'qty_per_cycle') ? number_format((int) data_get($detail, 'qty_per_cycle')) . ' per cycle' : 'Output unavailable' }}
                                         · {{ data_get($detail, 'cycle_time') ? number_format((int) data_get($detail, 'cycle_time') / 60, 0) . ' min/cycle' : 'Unknown cycle time' }}
                                         · {{ count(data_get($detail, 'heads', [])) }} heads
@@ -443,7 +443,7 @@
                         @foreach($otherPins as $pin)
                             <div class="pi-building">
                                 <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
-                                <div class="pi-building-right">Type ID {{ $pin['_type_id'] }}</div>
+                                <div class="pi-building-right">{{ $pin['_display_name'] }}</div>
                             </div>
                         @endforeach
                     @endif
