@@ -74,7 +74,7 @@ class PlanetController extends Controller
         foreach (array_values(array_unique($schematicIds)) as $schematicId) {
             $schematics[$schematicId] = Cache::remember(
                 'seat-pi.schematic.' . $schematicId,
-                now()->addMinutes(30),
+                now()->addDays(30),
                 function () use ($schematicId) {
                     try {
                         $response = Http::acceptJson()
