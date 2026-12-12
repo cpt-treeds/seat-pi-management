@@ -161,7 +161,7 @@ class PlanetController extends Controller
             ->where('planet_id', $planetId)
             ->where('is_present', true)
             ->firstOrFail();
-        $launchpadTypeIds = [2542, 2543, 2544, 2552, 2555, 2556, 2557];
+        $launchpadTypeIds = [2542, 2543, 2544, 2545, 2552, 2555, 2556, 2557];
         $pinExists = collect((array) data_get($planet->layout, 'pins', []))->contains(fn ($pin) =>
             (int) data_get($pin, 'pin_id', 0) === $pinId
             && in_array((int) data_get($pin, 'type_id', 0), $launchpadTypeIds, true)
