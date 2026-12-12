@@ -1,0 +1,25 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void
+    {
+        Schema::create('seat_pi_templates', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 120);
+            $table->string('planet_type', 80)->nullable();
+            $table->text('description')->nullable();
+            $table->json('layout');
+            $table->unsignedBigInteger('created_by')->index();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('seat_pi_templates');
+    }
+};
