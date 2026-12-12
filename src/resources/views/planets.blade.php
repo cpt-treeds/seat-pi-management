@@ -126,9 +126,12 @@
                         $extractor = data_get($pin, 'extractor_details');
                         $factory = data_get($pin, 'factory_details');
                         $contents = data_get($pin, 'contents', []);
-                        $pin['_extractor'] = is_array($extractor) ? $extractor : [];
-                        $pin['_factory'] = is_array($factory) ? $factory : [];
-                        $pin['_contents'] = is_array($contents) ? $contents : [];
+                        $pin['_extractor'] = (array) ($extractor ?? []);
+                        $pin['_factory'] = (array) ($factory ?? []);
+                        $pin['_contents'] = (array) ($contents ?? []);
+                        // ESI payloads may expose schematic_id directly on the pin
+                        // instead of nesting it under factory_details.
+                        $pin['_schematic_id'] = (int) data_get($pin, 'factory_details.schematic_id', data_get($pin, 'schematic_id', 0));
 
                         if (!empty($pin['_extractor'])) {
                             $extractors[] = $pin;
@@ -139,7 +142,7 @@
                                     if ($endAt->year > 2000) $expiries[] = $endAt;
                                 } catch (\Throwable $e) {}
                             }
-                        } elseif (!empty($pin['_factory'])) {
+                        } elseif (!empty($pin['_factory']) || $pin['_schematic_id'] > 0) {
                             $processors[] = $pin;
                         } elseif (stripos($name, 'Launchpad') !== false) {
                             $launchpads[] = $pin;
@@ -285,7 +288,7 @@
                         @php
                             $totalInputsPerCycle = [];
                             foreach ($processors as $factoryPin) {
-                                $factorySchematicId = (int) data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0));
+                                $factorySchematicId = (int) ($factoryPin['_schematic_id'] ?? data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0)));
                                 $factorySchematic = $schematics[$factorySchematicId] ?? null;
                                 foreach ((array) data_get($factorySchematic, 'types', []) as $recipeType) {
                                     if ((bool) data_get($recipeType, 'is_input', false)) {
@@ -306,7 +309,7 @@
                                 foreach ($contents as $item) {
                                     $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? 'Unknown item') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units in storage';
                                 }
-                                $schematicId = (int) data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', 0));
+                                $schematicId = (int) ($pin['_schematic_id'] ?? data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', 0)));
                                 $schematic = $schematics[$schematicId] ?? null;
                                 $recipeTypes = (array) data_get($schematic, 'types', []);
                                 $productType = collect($recipeTypes)->first(function ($recipeType) {
