@@ -1,5 +1,5 @@
 <?php
-// Add these tasks to the scheduler integration supported by your SeAT 5 release:
-// Schedule::command('seat:pi:sync')->everyThirtyMinutes()->withoutOverlapping();
-// Schedule::command('seat:pi:prices')->every sixtyMinutes()->withoutOverlapping();
-// SeAT deployments may centralize scheduling in a host scheduler provider.
+// SeAT's database-backed scheduler is registered by PiScheduleSeeder.
+// Keep the PI colony synchronization cadence aligned with that schedule:
+// seat:pi:sync runs every 10 minutes; enrollment runs every 30 minutes;
+// market prices are refreshed hourly.
