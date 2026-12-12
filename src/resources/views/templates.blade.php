@@ -42,8 +42,8 @@
             </div>
             <div class="form-group">
                 <label for="layout_json">Blueprint data (JSON)</label>
-                <textarea class="form-control" id="layout_json" name="layout_json" rows="12" required style="font-family:monospace">{{ old('layout_json', isset($editingTemplate) ? json_encode($editingTemplate->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : "{\n  \"structures\": [],\n  \"routes\": [],\n  \"production_chain\": []\n}") }}</textarea>
-                <p class="help-block">Store structure type IDs and coordinates, extractor settings, routes and production-chain steps. Keep the JSON valid.</p>
+                <textarea class="form-control" id="layout_json" name="layout_json" rows="12" required style="font-family:monospace">{{ old('layout_json', isset($editingTemplate) ? json_encode($editingTemplate->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : "{\n  \"CmdCtrLv\": 5,\n  \"Cmt\": \"\",\n  \"Diam\": 0,\n  \"L\": [],\n  \"P\": [],\n  \"Pln\": 0,\n  \"R\": []\n}") }}</textarea>
+                <p class="help-block">Paste the complete Planetary Interaction blueprint JSON exported by your PI planner. This format is stored without changing its data: <code>CmdCtrLv</code> (command center level), <code>Pln</code> (planet type), <code>Diam</code> (diameter), <code>P</code> (pins/structures and coordinates), <code>L</code> (links) and <code>R</code> (routes). The optional <code>Cmt</code> field stores the blueprint comment. Keep the JSON valid. Users can copy the saved JSON from the shared library.</p>
             </div>
         </div>
         <div class="box-footer">
