@@ -27,6 +27,12 @@ return [
                 'route' => 'seatpi::systems',
             ],
             [
+                'name' => 'templates',
+                'label' => 'PI templates',
+                'icon' => 'fas fa-copy',
+                'route' => 'seatpi::templates',
+            ],
+            [
                 'name' => 'settings',
                 'label' => 'settings',
                 'icon' => 'fas fa-cog',
