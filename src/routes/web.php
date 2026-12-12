@@ -19,6 +19,22 @@ Route::middleware(['web', 'auth'])
             ->middleware('can:seat-pi.view')
             ->name('planets');
 
+        Route::get('/templates', [PiTemplateController::class, 'index'])
+            ->middleware('can:seat-pi.view')
+            ->name('templates');
+
+        Route::post('/templates', [PiTemplateController::class, 'store'])
+            ->middleware('can:seat-pi.manage')
+            ->name('templates.store');
+
+        Route::post('/templates/{template}/update', [PiTemplateController::class, 'update'])
+            ->middleware('can:seat-pi.manage')
+            ->name('templates.update');
+
+        Route::post('/templates/{template}/delete', [PiTemplateController::class, 'destroy'])
+            ->middleware('can:seat-pi.manage')
+            ->name('templates.destroy');
+
         Route::get('/systems', [CustomSystemController::class, 'index'])
             ->middleware('can:seat-pi.view')
             ->name('systems');
