@@ -164,12 +164,12 @@
                                     <img
                                         class="pi-product-icon"
                                         src="https://images.evetech.net/types/{{ $extractor['product_type_id'] }}/icon?size=32"
-                                        alt="EVE item {{ $extractor['product_type_id'] }}"
-                                        title="EVE item type {{ $extractor['product_type_id'] }}"
+                                        alt="{{ $extractor['product_type_name'] }}"
+                                        title="{{ $extractor['product_type_name'] }}"
                                         loading="lazy"
                                         onerror="this.style.display='none'"
                                     >
-                                    <span>{{ $extractor['product_type_id'] }}</span>
+                                    <span>{{ $extractor['product_type_name'] }}</span>
                                 </span>
                             @else
                                 <span class="text-muted">Unknown</span>
