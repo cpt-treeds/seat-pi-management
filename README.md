@@ -82,9 +82,10 @@ owner remain hidden until they can be enrolled.
 ## Automatic synchronization schedule
 
 SeAT's database-backed plugin scheduler runs `seat:pi:sync` every 10 minutes
-(`*/10 * * * *`). Character enrollment runs every 30 minutes and PI market
-prices refresh hourly. The SeAT scheduler/cron service must be running for
-these scheduled commands to execute.
+(`*/10 * * * *`). Character enrollment (`seat:pi:enroll`) and PI market price
+refresh (`seat:pi:prices`) both run every 30 minutes (`*/30 * * * *`). All
+scheduled tasks disable overlapping runs. The SeAT scheduler/cron service must
+be running for these scheduled commands to execute.
 
 ## Production and extractor information
 
