@@ -19,7 +19,7 @@ class PiScheduleSeeder extends AbstractScheduleSeeder
             ],
             [
                 'command' => 'seat:pi:sync',
-                'expression' => '10,40 * * * *',
+                'expression' => '*/10 * * * *',
                 'allow_overlap' => false,
                 'allow_maintenance' => false,
                 'ping_before' => null,
