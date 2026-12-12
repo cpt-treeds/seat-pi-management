@@ -86,12 +86,12 @@ class PlanetController extends Controller
                 }
             );
 
-            foreach ((array) data_get($schematics[$schematicId], 'input_materials', []) as $material) {
-                $materialTypeId = (int) data_get($material, 'type_id', 0);
-                if ($materialTypeId > 0) $typeIds[] = $materialTypeId;
+            // ESI schematic responses expose all recipe entries in "types".
+            // is_input=true marks materials; false marks the produced item.
+            foreach ((array) data_get($schematics[$schematicId], 'types', []) as $recipeType) {
+                $recipeTypeId = (int) data_get($recipeType, 'type_id', 0);
+                if ($recipeTypeId > 0) $typeIds[] = $recipeTypeId;
             }
-            $outputTypeId = (int) data_get($schematics[$schematicId], 'type_id', 0);
-            if ($outputTypeId > 0) $typeIds[] = $outputTypeId;
         }
 
         $typeNames = [];

@@ -287,11 +287,13 @@
                             foreach ($processors as $factoryPin) {
                                 $factorySchematicId = (int) data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0));
                                 $factorySchematic = $schematics[$factorySchematicId] ?? null;
-                                foreach ((array) data_get($factorySchematic, 'input_materials', []) as $requiredMaterial) {
-                                    $requiredTypeId = (int) data_get($requiredMaterial, 'type_id', 0);
-                                    $requiredQuantity = (int) data_get($requiredMaterial, 'quantity', 0);
-                                    if ($requiredTypeId > 0 && $requiredQuantity > 0) {
-                                        $totalInputsPerCycle[$requiredTypeId] = ($totalInputsPerCycle[$requiredTypeId] ?? 0) + $requiredQuantity;
+                                foreach ((array) data_get($factorySchematic, 'types', []) as $recipeType) {
+                                    if ((bool) data_get($recipeType, 'is_input', false)) {
+                                        $requiredTypeId = (int) data_get($recipeType, 'type_id', 0);
+                                        $requiredQuantity = (int) data_get($recipeType, 'quantity', 0);
+                                        if ($requiredTypeId > 0 && $requiredQuantity > 0) {
+                                            $totalInputsPerCycle[$requiredTypeId] = ($totalInputsPerCycle[$requiredTypeId] ?? 0) + $requiredQuantity;
+                                        }
                                     }
                                 }
                             }
@@ -306,10 +308,16 @@
                                 }
                                 $schematicId = (int) data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', 0));
                                 $schematic = $schematics[$schematicId] ?? null;
-                                $productTypeId = (int) data_get($schematic, 'type_id', 0);
+                                $recipeTypes = (array) data_get($schematic, 'types', []);
+                                $productType = collect($recipeTypes)->first(function ($recipeType) {
+                                    return !(bool) data_get($recipeType, 'is_input', false);
+                                });
+                                $productTypeId = (int) data_get($productType, 'type_id', 0);
                                 $productName = $typeNames[$productTypeId] ?? ($productTypeId ? 'Type ' . $productTypeId : 'Unknown product');
-                                $productQuantity = (int) data_get($schematic, 'quantity', 0);
-                                $inputMaterials = (array) data_get($schematic, 'input_materials', []);
+                                $productQuantity = (int) data_get($productType, 'quantity', 0);
+                                $inputMaterials = array_values(array_filter($recipeTypes, function ($recipeType) {
+                                    return (bool) data_get($recipeType, 'is_input', false);
+                                }));
                             @endphp
                             <div class="pi-building">
                                 <div style="min-width:55%">
@@ -360,19 +368,74 @@
                     @endif
 
                     @if(count($launchpads))
-                        <div class="pi-building-title"><i class="fa fa-rocket"></i> Launchpads · export and import inventory</div>
+                        @php
+                            $launchpadStock = [];
+                            $launchpadValueTotal = 0.0;
+                            $launchpadUnpricedUnits = 0;
+                            foreach ($launchpads as $launchpad) {
+                                foreach ((array) data_get($launchpad, 'contents', []) as $storedItem) {
+                                    $storedTypeId = (int) data_get($storedItem, 'type_id', 0);
+                                    $storedQuantity = (int) data_get($storedItem, 'amount', data_get($storedItem, 'quantity', 0));
+                                    if ($storedTypeId > 0 && $storedQuantity > 0) {
+                                        $launchpadStock[$storedTypeId] = ($launchpadStock[$storedTypeId] ?? 0) + $storedQuantity;
+                                    }
+                                }
+                            }
+                            foreach ($launchpadStock as $storedTypeId => $storedQuantity) {
+                                $priceRow = $marketPrices->get($storedTypeId);
+                                $unitPrice = $priceRow ? ($priceRow->average_price ?: $priceRow->adjusted_price) : null;
+                                if ($unitPrice !== null && (float) $unitPrice > 0) {
+                                    $launchpadValueTotal += $storedQuantity * (float) $unitPrice;
+                                } else {
+                                    $launchpadUnpricedUnits += $storedQuantity;
+                                }
+                            }
+                        @endphp
+                        <div class="pi-building-title"><i class="fa fa-rocket"></i> Launchpads · inventory and estimated value</div>
+                        <div class="pi-building">
+                            <div>
+                                <div class="pi-building-name">All launchpads combined</div>
+                                <div class="pi-building-info">{{ number_format(array_sum($launchpadStock)) }} units · {{ count($launchpadStock) }} product types across {{ count($launchpads) }} launchpads</div>
+                            </div>
+                            <div class="pi-building-right"><strong>{{ number_format($launchpadValueTotal, 0, ',', '.') }} ISK</strong> estimated total</div>
+                        </div>
                         @foreach($launchpads as $pin)
                             @php
-                                $contentSummary = [];
+                                $launchpadContents = [];
+                                $thisLaunchpadValue = 0.0;
+                                $thisLaunchpadUnpriced = 0;
                                 foreach ((array) data_get($pin, 'contents', []) as $item) {
-                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
+                                    $itemTypeId = (int) data_get($item, 'type_id', 0);
+                                    $itemQuantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
+                                    if ($itemTypeId <= 0 || $itemQuantity <= 0) continue;
+                                    $priceRow = $marketPrices->get($itemTypeId);
+                                    $unitPrice = $priceRow ? ($priceRow->average_price ?: $priceRow->adjusted_price) : null;
+                                    $lineValue = ($unitPrice !== null && (float) $unitPrice > 0) ? $itemQuantity * (float) $unitPrice : null;
+                                    if ($lineValue !== null) $thisLaunchpadValue += $lineValue;
+                                    else $thisLaunchpadUnpriced += $itemQuantity;
+                                    $launchpadContents[] = ['type_id' => $itemTypeId, 'quantity' => $itemQuantity, 'unit_price' => $unitPrice, 'value' => $lineValue];
                                 }
                             @endphp
-                            <div class="pi-building">
-                                <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
-                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No contents reported by ESI' }}</div>
+                            <div class="pi-building" style="align-items:flex-start">
+                                <div style="min-width:55%">
+                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
+                                    @forelse($launchpadContents as $storedItem)
+                                        <div class="pi-building-info">
+                                            {{ $typeNames[$storedItem['type_id']] ?? ('Type ' . $storedItem['type_id']) }}: <strong>{{ number_format($storedItem['quantity']) }}</strong> units
+                                            @if($storedItem['unit_price'] !== null && (float) $storedItem['unit_price'] > 0)
+                                                · {{ number_format($storedItem['unit_price'], 2, ',', '.') }} ISK/unit · <strong>{{ number_format($storedItem['value'], 0, ',', '.') }} ISK</strong>
+                                            @else
+                                                · price unavailable
+                                            @endif
+                                        </div>
+                                    @empty
+                                        <div class="pi-building-info">No item quantities reported for this Launchpad by ESI</div>
+                                    @endforelse
+                                </div>
+                                <div class="pi-building-right"><strong>{{ number_format($thisLaunchpadValue, 0, ',', '.') }} ISK</strong> estimated value</div>
                             </div>
                         @endforeach
+                        <div class="pi-foot">Launchpad value uses the latest available average market price, falling back to adjusted price. Unpriced items are excluded. If ESI reports no contents, the displayed stock and value are zero rather than an inferred amount.</div>
                     @endif
 
                     @if(count($otherPins))
