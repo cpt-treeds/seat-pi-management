@@ -11,7 +11,6 @@ use EveScout\SeatPi\Services\EsiPiClient;
 use EveScout\SeatPi\Services\JanicePriceProvider;
 use EveScout\SeatPi\Services\SeatTokenResolver;
 use Seat\Services\AbstractSeatPlugin;
-use Illuminate\Console\Scheduling\Schedule;
 
 class SeatPiServiceProvider extends AbstractSeatPlugin
 {
@@ -31,14 +30,6 @@ class SeatPiServiceProvider extends AbstractSeatPlugin
 
     public function boot(): void
     {
-        // Refresh opted-in colony layouts and their ESI production recipes twice per hour.
-        // Laravel's scheduler must be invoked by the host every minute (schedule:run).
-        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            $schedule->command('seat:pi:sync')
-                ->everyThirtyMinutes()
-                ->withoutOverlapping();
-        });
-
         $this->loadMigrationsFrom(__DIR__ . '/database/migrations');
         $this->loadRoutesFrom(__DIR__ . '/routes/web.php');
         $this->loadViewsFrom(__DIR__ . '/resources/views', 'seat-pi');
