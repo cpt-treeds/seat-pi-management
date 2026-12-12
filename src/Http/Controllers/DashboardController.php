@@ -5,6 +5,7 @@ namespace EveScout\SeatPi\Http\Controllers;
 use EveScout\SeatPi\Models\MarketPrice;
 use EveScout\SeatPi\Models\PiCharacter;
 use EveScout\SeatPi\Models\Planet;
+use EveScout\SeatPi\Models\PiType;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -121,7 +122,7 @@ class DashboardController extends Controller
         $storedInventoryQuantity = 0;
         $storedInventoryVolume = 0.0;
         $inventoryByType = [];
-        $launchpadTypeIds = [2542, 2543, 2544, 2552, 2555, 2556, 2557];
+        $launchpadTypeIds = [2542, 2543, 2544, 2545, 2552, 2555, 2556, 2557];
         $extractorCount = 0;
         $planetsNeedRestart = 0;
         $expiredExtractors = 0;
@@ -290,6 +291,14 @@ class DashboardController extends Controller
             $inventoryItem['planet_count'] = count($inventoryItem['planet_ids']);
             unset($inventoryItem['planet_ids']);
             $inventoryItem['value'] = $inventoryItem['quantity'] * $priceFor($marketPrices->get($inventoryItem['type_id']));
+        }
+        unset($inventoryItem);
+        $inventoryTypeNames = PiType::query()
+            ->whereIn('type_id', array_column($inventoryByType, 'type_id'))
+            ->pluck('type_name', 'type_id');
+
+        foreach ($inventoryByType as &$inventoryItem) {
+            $inventoryItem['type_name'] = $inventoryTypeNames[$inventoryItem['type_id']] ?? ('Type ' . $inventoryItem['type_id']);
         }
         unset($inventoryItem);
         $inventoryByType = array_values($inventoryByType);
