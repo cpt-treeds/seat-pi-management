@@ -53,6 +53,10 @@ class PlanetController extends Controller
         $schematicIds = [];
         foreach ($paginatedPlanets as $planet) {
             foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
+                // Resolve structure and item type IDs to their EVE type names for display.
+                $pinTypeId = (int) data_get($pin, 'type_id', 0);
+                if ($pinTypeId > 0) $typeIds[] = $pinTypeId;
+
                 foreach ((array) data_get($pin, 'contents', []) as $item) {
                     $typeId = (int) data_get($item, 'type_id', 0);
                     if ($typeId > 0) $typeIds[] = $typeId;
