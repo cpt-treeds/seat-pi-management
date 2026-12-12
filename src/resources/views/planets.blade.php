@@ -114,6 +114,7 @@
                     $extractors = [];
                     $processors = [];
                     $storage = [];
+                    $launchpads = [];
                     $otherPins = [];
                     $expiries = [];
 
@@ -140,7 +141,9 @@
                             }
                         } elseif (!empty($pin['_factory'])) {
                             $processors[] = $pin;
-                        } elseif (stripos($name, 'Storage') !== false || stripos($name, 'Launchpad') !== false) {
+                        } elseif (stripos($name, 'Launchpad') !== false) {
+                            $launchpads[] = $pin;
+                        } elseif (stripos($name, 'Storage') !== false) {
                             $storage[] = $pin;
                         } else {
                             $otherPins[] = $pin;
@@ -221,7 +224,8 @@
                         <div class="pi-metric"><div class="pi-metric-label">Estimated Inventory Value</div><div class="pi-metric-value" style="font-size:15px">{{ number_format($planetEstimatedValue, 0, ',', '.') }} ISK</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Extractors</div><div class="pi-metric-value">{{ count($extractors) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Processors</div><div class="pi-metric-value">{{ count($processors) }}</div></div>
-                        <div class="pi-metric"><div class="pi-metric-label">Storage / Launchpads</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Storage Facilities</div><div class="pi-metric-value">{{ count($storage) }}</div></div>
+                        <div class="pi-metric"><div class="pi-metric-label">Launchpads</div><div class="pi-metric-value">{{ count($launchpads) }}</div></div>
                         <div class="pi-metric"><div class="pi-metric-label">Next Extractor</div><div class="pi-metric-value" style="font-size:13px"><span class="pi-pill {{ $expiryClass }}">{{ $expiryStatus }}</span></div>@if($nextExpiry)<div class="pi-sub">{{ $nextExpiry->format('d-m H:i') }} UTC</div>@endif</div>
                     </div>
 
@@ -231,7 +235,7 @@
                             <div class="pi-building">
                                 <div style="display:flex;align-items:center;gap:9px">
                                     <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
-                                    <div><div class="pi-building-name">Item type {{ $item['type_id'] }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} units · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else price unavailable @endif</div></div>
+                                    <div><div class="pi-building-name">{{ $typeNames[$item['type_id']] ?? ('Type ' . $item['type_id']) }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} units · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else price unavailable @endif</div></div>
                                 </div>
                                 <div class="pi-building-right">@if($item['total'] !== null)<strong>{{ number_format($item['total'], 0, ',', '.') }} ISK</strong>@else —@endif</div>
                             </div>
@@ -278,33 +282,90 @@
                     @endif
 
                     @if(count($processors))
-                        <div class="pi-building-title"><i class="fa fa-cogs"></i> Production Facilities</div>
+                        @php
+                            $totalInputsPerCycle = [];
+                            foreach ($processors as $factoryPin) {
+                                $factorySchematicId = (int) data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0));
+                                $factorySchematic = $schematics[$factorySchematicId] ?? null;
+                                foreach ((array) data_get($factorySchematic, 'input_materials', []) as $requiredMaterial) {
+                                    $requiredTypeId = (int) data_get($requiredMaterial, 'type_id', 0);
+                                    $requiredQuantity = (int) data_get($requiredMaterial, 'quantity', 0);
+                                    if ($requiredTypeId > 0 && $requiredQuantity > 0) {
+                                        $totalInputsPerCycle[$requiredTypeId] = ($totalInputsPerCycle[$requiredTypeId] ?? 0) + $requiredQuantity;
+                                    }
+                                }
+                            }
+                        @endphp
+                        <div class="pi-building-title"><i class="fa fa-cogs"></i> Production Facilities · products and recipe requirements</div>
                         @foreach($processors as $pin)
                             @php
                                 $contents = $pin['_contents'];
                                 $contentSummary = [];
                                 foreach ($contents as $item) {
-                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
+                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units in storage';
+                                }
+                                $schematicId = (int) data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', 0));
+                                $schematic = $schematics[$schematicId] ?? null;
+                                $productTypeId = (int) data_get($schematic, 'type_id', 0);
+                                $productName = $typeNames[$productTypeId] ?? ($productTypeId ? 'Type ' . $productTypeId : 'Unknown product');
+                                $productQuantity = (int) data_get($schematic, 'quantity', 0);
+                                $inputMaterials = (array) data_get($schematic, 'input_materials', []);
+                            @endphp
+                            <div class="pi-building">
+                                <div style="min-width:55%">
+                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
+                                    @if($schematic)
+                                        <div class="pi-building-info">
+                                            Makes: <strong>{{ $productName }}</strong> · {{ number_format($productQuantity) }} per cycle · cycle {{ number_format((int) data_get($schematic, 'cycle_time', 0) / 60) }} min
+                                        </div>
+                                        <div class="pi-building-info">
+                                            Needs per cycle:
+                                            @foreach($inputMaterials as $material)
+                                                @if(!$loop->first) · @endif
+                                                {{ number_format((int) data_get($material, 'quantity', 0)) }} × {{ $typeNames[(int) data_get($material, 'type_id', 0)] ?? ('Type ' . data_get($material, 'type_id', '?')) }}
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="pi-building-info">Schematic {{ $schematicId ?: 'unknown' }} · recipe details unavailable</div>
+                                    @endif
+                                </div>
+                                <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No stored contents reported' }}</div>
+                            </div>
+                        @endforeach
+                        @if(count($totalInputsPerCycle))
+                            <div class="pi-building-title">Total materials required per cycle · all factories on this planet</div>
+                            @foreach($totalInputsPerCycle as $requiredTypeId => $requiredQuantity)
+                                <div class="pi-building">
+                                    <div class="pi-building-name">{{ $typeNames[$requiredTypeId] ?? ('Type ' . $requiredTypeId) }}</div>
+                                    <div class="pi-building-right"><strong>{{ number_format($requiredQuantity) }} units per cycle</strong></div>
+                                </div>
+                            @endforeach
+                        @endif
+                    @endif
+
+                    @if(count($storage))
+                        <div class="pi-building-title"><i class="fa fa-cubes"></i> Storage Facilities</div>
+                        @foreach($storage as $pin)
+                            @php
+                                $contentSummary = [];
+                                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
                                 }
                             @endphp
                             <div class="pi-building">
-                                <div>
-                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
-                                    <div class="pi-building-info">Schematic ID: {{ data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', '—')) }}</div>
-                                </div>
+                                <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                 <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No contents reported by ESI' }}</div>
                             </div>
                         @endforeach
                     @endif
 
-                    @if(count($storage))
-                        <div class="pi-building-title"><i class="fa fa-cubes"></i> Storage and Launchpads</div>
-                        @foreach($storage as $pin)
+                    @if(count($launchpads))
+                        <div class="pi-building-title"><i class="fa fa-rocket"></i> Launchpads · export and import inventory</div>
+                        @foreach($launchpads as $pin)
                             @php
-                                $contents = data_get($pin, 'contents', []);
                                 $contentSummary = [];
-                                foreach ((array) $contents as $item) {
-                                    $contentSummary[] = 'Type ' . data_get($item, 'type_id', '?') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
+                                foreach ((array) data_get($pin, 'contents', []) as $item) {
+                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
                                 }
                             @endphp
                             <div class="pi-building">
