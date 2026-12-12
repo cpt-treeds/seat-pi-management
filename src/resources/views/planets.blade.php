@@ -416,9 +416,24 @@
                                     $launchpadContents[] = ['type_id' => $itemTypeId, 'quantity' => $itemQuantity, 'unit_price' => $unitPrice, 'value' => $lineValue];
                                 }
                             @endphp
+                            @php
+                                $launchpadNoteKey = $planet->character_id . ':' . $planet->planet_id . ':' . (int) data_get($pin, 'pin_id', 0);
+                                $launchpadNote = $launchpadNotes->get($launchpadNoteKey);
+                            @endphp
                             <div class="pi-building" style="align-items:flex-start">
-                                <div style="min-width:55%">
-                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
+                                <div style="min-width:55%;flex:1">
+                                    <div class="pi-building-name" style="display:flex;align-items:center;gap:9px">
+                                        <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
+                                        <span>{{ $pin['_display_name'] }}</span>
+                                        @if($launchpadNote && $launchpadNote->label)<span class="pi-pill">{{ $launchpadNote->label }}</span>@endif
+                                        @if($launchpadNote && $launchpadNote->role !== 'unassigned')<span class="pi-pill {{ $launchpadNote->role === 'input' ? 'warn' : ($launchpadNote->role === 'output' ? 'ok' : '') }}">{{ ucfirst($launchpadNote->role) }}</span>@endif
+                                    </div>
+                                    @if($launchpadNote && $launchpadNote->materials)
+                                        <div class="pi-building-info"><strong>Materials:</strong> {{ $launchpadNote->materials }}</div>
+                                    @endif
+                                    @if($launchpadNote && $launchpadNote->description)
+                                        <div class="pi-building-info">{{ $launchpadNote->description }}</div>
+                                    @endif
                                     @forelse($launchpadContents as $storedItem)
                                         <div class="pi-building-info">
                                             {{ $typeNames[$storedItem['type_id']] ?? 'Unknown item' }}: <strong>{{ number_format($storedItem['quantity']) }}</strong> units
@@ -433,6 +448,26 @@
                                     @endforelse
                                 </div>
                                 <div class="pi-building-right"><strong>{{ number_format($thisLaunchpadValue, 0, ',', '.') }} ISK</strong> estimated value</div>
+                                <div style="width:100%;margin-top:8px;padding-top:8px;border-top:1px solid #263740">
+                                    <details>
+                                        <summary style="cursor:pointer;color:#8fbac4;font-size:11px">Edit launchpad purpose / description</summary>
+                                        <form method="POST" action="{{ route('seatpi::planets.launchpads.save', ['planetId' => $planet->planet_id, 'pinId' => data_get($pin, 'pin_id')]) }}" style="margin-top:8px">
+                                            @csrf
+                                            <input type="hidden" name="character_id" value="{{ $planet->character_id }}">
+                                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px">
+                                                <input class="form-control input-sm" name="label" maxlength="100" placeholder="Name, e.g. Input - Noble Metals" value="{{ old('label', $launchpadNote->label ?? '') }}">
+                                                <select class="form-control input-sm" name="role">
+                                                    @foreach(['unassigned' => 'Unassigned', 'input' => 'Incoming materials', 'output' => 'Output', 'storage' => 'Storage / buffer'] as $roleValue => $roleLabel)
+                                                        <option value="{{ $roleValue }}" @selected(old('role', $launchpadNote->role ?? 'unassigned') === $roleValue)>{{ $roleLabel }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <input class="form-control input-sm" name="materials" maxlength="2000" placeholder="Materials handled, e.g. Noble Metals, Reactive Metals" value="{{ old('materials', $launchpadNote->materials ?? '') }}">
+                                            </div>
+                                            <textarea class="form-control input-sm" name="description" rows="2" maxlength="2000" placeholder="Description / instructions">{{ old('description', $launchpadNote->description ?? '') }}</textarea>
+                                            <button class="btn btn-xs btn-primary" type="submit" style="margin-top:6px"><i class="fa fa-save"></i> Save launchpad details</button>
+                                        </form>
+                                    </details>
+                                </div>
                             </div>
                         @endforeach
                         <div class="pi-foot">Launchpad value uses the latest available average market price, falling back to adjusted price. Unpriced items are excluded. If ESI reports no contents, the displayed stock and value are zero rather than an inferred amount.</div>
