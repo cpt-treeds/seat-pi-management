@@ -7,6 +7,7 @@ use EveScout\SeatPi\Models\PiCharacter;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 class PlanetController extends Controller
@@ -121,6 +122,12 @@ class PlanetController extends Controller
             ->get(['type_id', 'average_price', 'adjusted_price', 'price_updated_at'])
             ->keyBy('type_id');
 
+        $launchpadNotes = DB::table('seat_pi_launchpad_notes')
+            ->where('user_id', $userId)
+            ->whereIn('character_id', $ownedCharacterIds)
+            ->get()
+            ->keyBy(fn ($note) => $note->character_id . ':' . $note->planet_id . ':' . $note->pin_id);
+
         return view('seat-pi::planets', [
             'planets' => $paginatedPlanets,
             'characters' => $characters,
@@ -128,6 +135,48 @@ class PlanetController extends Controller
             'marketPrices' => $marketPrices,
             'schematics' => $schematics,
             'typeNames' => $typeNames,
+            'launchpadNotes' => $launchpadNotes,
         ]);
+    }
+    public function saveLaunchpadNote(Request $request, int $planetId, int $pinId)
+    {
+        $data = $request->validate([
+            'character_id' => ['required', 'integer'],
+            'label' => ['nullable', 'string', 'max:100'],
+            'role' => ['required', 'in:unassigned,input,output,storage'],
+            'materials' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $userId = $request->user()->getAuthIdentifier();
+        $ownsCharacter = PiCharacter::query()
+            ->where('user_id', $userId)
+            ->where('character_id', $data['character_id'])
+            ->where('opted_in', true)
+            ->exists();
+        abort_unless($ownsCharacter, 404);
+
+        $planet = Planet::query()
+            ->where('character_id', $data['character_id'])
+            ->where('planet_id', $planetId)
+            ->where('is_present', true)
+            ->firstOrFail();
+        $launchpadTypeIds = [2542, 2543, 2544, 2552, 2555, 2556, 2557];
+        $pinExists = collect((array) data_get($planet->layout, 'pins', []))->contains(fn ($pin) =>
+            (int) data_get($pin, 'pin_id', 0) === $pinId
+            && in_array((int) data_get($pin, 'type_id', 0), $launchpadTypeIds, true)
+        );
+        abort_unless($pinExists, 404, 'Launchpad not found on this planet.');
+
+        DB::table('seat_pi_launchpad_notes')->updateOrInsert([
+            'user_id' => $userId, 'character_id' => $data['character_id'],
+            'planet_id' => $planetId, 'pin_id' => $pinId,
+        ], [
+            'label' => $data['label'] ?? null, 'role' => $data['role'],
+            'materials' => $data['materials'] ?? null, 'description' => $data['description'] ?? null,
+            'updated_at' => now(), 'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Launchpad description saved.');
     }
 }
