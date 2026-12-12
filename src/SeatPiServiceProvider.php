@@ -11,6 +11,7 @@ use EveScout\SeatPi\Services\EsiPiClient;
 use EveScout\SeatPi\Services\JanicePriceProvider;
 use EveScout\SeatPi\Services\SeatTokenResolver;
 use Seat\Services\AbstractSeatPlugin;
+use Illuminate\Console\Scheduling\Schedule;
 
 class SeatPiServiceProvider extends AbstractSeatPlugin
 {
