@@ -235,7 +235,7 @@
                             <div class="pi-building">
                                 <div style="display:flex;align-items:center;gap:9px">
                                     <img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true">
-                                    <div><div class="pi-building-name">{{ $typeNames[$item['type_id']] ?? ('Type ' . $item['type_id']) }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} units · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else price unavailable @endif</div></div>
+                                    <div><div class="pi-building-name">{{ $typeNames[$item['type_id']] ?? 'Unknown item' }}</div><div class="pi-building-info">{{ number_format($item['quantity']) }} units · @if($item['unit_price'] !== null) {{ number_format($item['unit_price'], 2, ',', '.') }} ISK per stuk @else price unavailable @endif</div></div>
                                 </div>
                                 <div class="pi-building-right">@if($item['total'] !== null)<strong>{{ number_format($item['total'], 0, ',', '.') }} ISK</strong>@else —@endif</div>
                             </div>
@@ -304,7 +304,7 @@
                                 $contents = $pin['_contents'];
                                 $contentSummary = [];
                                 foreach ($contents as $item) {
-                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units in storage';
+                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? 'Unknown item') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units in storage';
                                 }
                                 $schematicId = (int) data_get($pin['_factory'], 'schematic_id', data_get($pin, 'schematic_id', 0));
                                 $schematic = $schematics[$schematicId] ?? null;
@@ -313,7 +313,7 @@
                                     return !(bool) data_get($recipeType, 'is_input', false);
                                 });
                                 $productTypeId = (int) data_get($productType, 'type_id', 0);
-                                $productName = $typeNames[$productTypeId] ?? ($productTypeId ? 'Type ' . $productTypeId : 'Unknown product');
+                                $productName = $typeNames[$productTypeId] ?? 'Unknown product';
                                 $productQuantity = (int) data_get($productType, 'quantity', 0);
                                 $inputMaterials = array_values(array_filter($recipeTypes, function ($recipeType) {
                                     return (bool) data_get($recipeType, 'is_input', false);
@@ -330,7 +330,7 @@
                                             Needs per cycle:
                                             @foreach($inputMaterials as $material)
                                                 @if(!$loop->first) · @endif
-                                                {{ number_format((int) data_get($material, 'quantity', 0)) }} × {{ $typeNames[(int) data_get($material, 'type_id', 0)] ?? ('Type ' . data_get($material, 'type_id', '?')) }}
+                                                {{ number_format((int) data_get($material, 'quantity', 0)) }} × {{ $typeNames[(int) data_get($material, 'type_id', 0)] ?? 'Unknown material' }}
                                             @endforeach
                                         </div>
                                     @else
@@ -344,7 +344,7 @@
                             <div class="pi-building-title">Total materials required per cycle · all factories on this planet</div>
                             @foreach($totalInputsPerCycle as $requiredTypeId => $requiredQuantity)
                                 <div class="pi-building">
-                                    <div class="pi-building-name">{{ $typeNames[$requiredTypeId] ?? ('Type ' . $requiredTypeId) }}</div>
+                                    <div class="pi-building-name">{{ $typeNames[$requiredTypeId] ?? 'Unknown material' }}</div>
                                     <div class="pi-building-right"><strong>{{ number_format($requiredQuantity) }} units per cycle</strong></div>
                                 </div>
                             @endforeach
@@ -357,7 +357,7 @@
                             @php
                                 $contentSummary = [];
                                 foreach ((array) data_get($pin, 'contents', []) as $item) {
-                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? ('Type ' . data_get($item, 'type_id', '?'))) . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
+                                    $contentSummary[] = ($typeNames[(int) data_get($item, 'type_id', 0)] ?? 'Unknown item') . ': ' . number_format((int) data_get($item, 'amount', 0)) . ' units';
                                 }
                             @endphp
                             <div class="pi-building">
@@ -421,7 +421,7 @@
                                     <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     @forelse($launchpadContents as $storedItem)
                                         <div class="pi-building-info">
-                                            {{ $typeNames[$storedItem['type_id']] ?? ('Type ' . $storedItem['type_id']) }}: <strong>{{ number_format($storedItem['quantity']) }}</strong> units
+                                            {{ $typeNames[$storedItem['type_id']] ?? 'Unknown item' }}: <strong>{{ number_format($storedItem['quantity']) }}</strong> units
                                             @if($storedItem['unit_price'] !== null && (float) $storedItem['unit_price'] > 0)
                                                 · {{ number_format($storedItem['unit_price'], 2, ',', '.') }} ISK/unit · <strong>{{ number_format($storedItem['value'], 0, ',', '.') }} ISK</strong>
                                             @else
