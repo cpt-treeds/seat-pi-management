@@ -1,0 +1,30 @@
+name: Plugin CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+
+      - name: Validate Composer package metadata
+        run: composer validate --strict --no-check-publish
+
+      - name: Check PHP syntax
+        run: |
+          find src -type f -name '*.php' -print0 | xargs -0 -n1 php -l
