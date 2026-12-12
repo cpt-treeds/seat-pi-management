@@ -115,7 +115,7 @@
                         <td>
                             <span class="pi-product-type">
                                 <img class="pi-product-icon" src="https://images.evetech.net/types/{{ $item['type_id'] }}/icon?size=32" alt="" loading="lazy" onerror="this.style.display='none'">
-                                <span>Type {{ $item['type_id'] }}</span>
+                                <span>{{ $item['type_name'] }}</span>
                             </span>
                         </td>
                         <td><strong>{{ number_format($item['quantity'], 0, ',', '.') }}</strong></td>
