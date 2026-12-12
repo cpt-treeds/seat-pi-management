@@ -64,11 +64,13 @@ class DashboardController extends Controller
 
         $typeIds = [];
         $inventoryTypeIds = [];
+        $displayTypeIds = [];
         foreach ($planetRows as $planet) {
             foreach ((array) data_get($planet->layout, 'pins', []) as $pin) {
                 $productTypeId = (int) data_get($pin, 'extractor_details.product_type_id', 0);
                 if ($productTypeId > 0) {
                     $typeIds[] = $productTypeId;
+                    $displayTypeIds[] = $productTypeId;
                 }
 
                 foreach ((array) data_get($pin, 'contents', []) as $item) {
@@ -76,6 +78,7 @@ class DashboardController extends Controller
                     if ($typeId > 0) {
                         $typeIds[] = $typeId;
                         $inventoryTypeIds[] = $typeId;
+                        $displayTypeIds[] = $typeId;
                     }
                 }
             }
@@ -88,7 +91,7 @@ class DashboardController extends Controller
 
         // Cache official EVE SDE item volumes so stored PI can be converted to cargo m³.
         $typeVolumes = [];
-        foreach (array_values(array_unique($inventoryTypeIds)) as $inventoryTypeId) {
+        foreach (array_values(array_unique($displayTypeIds)) as $inventoryTypeId) {
             $typeVolumes[$inventoryTypeId] = Cache::remember(
                 'seat-pi.type-data.' . $inventoryTypeId,
                 now()->addDays(30),
@@ -254,6 +257,7 @@ class DashboardController extends Controller
                     'planet_type' => $summary['planet_type'],
                     'solar_system_name' => $summary['solar_system_name'],
                     'product_type_id' => $productTypeId,
+                    'product_type_name' => $productTypeId > 0 ? (PiType::query()->where('type_id', $productTypeId)->value('type_name') ?: ($typeVolumes[$productTypeId]['name'] ?? null) ?: 'Unknown product') : 'Unknown product',
                     'expiry_at' => $expiryAt,
                     'remaining_seconds' => $remainingSeconds,
                     'remaining_label' => $expiryAt ? ($remainingSeconds < 0 ? 'Expired' : $expiryAt->diffForHumans($now)) : 'No expiry reported',
