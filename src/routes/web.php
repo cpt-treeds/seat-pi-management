@@ -3,6 +3,7 @@
 use EveScout\SeatPi\Http\Controllers\CustomSystemController;
 use EveScout\SeatPi\Http\Controllers\DashboardController;
 use EveScout\SeatPi\Http\Controllers\PlanetController;
+use EveScout\SeatPi\Http\Controllers\PiTemplateController;
 use EveScout\SeatPi\Http\Controllers\SettingsController;
 use EveScout\SeatPi\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
