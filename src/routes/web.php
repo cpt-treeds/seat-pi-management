@@ -20,6 +20,10 @@ Route::middleware(['web', 'auth'])
             ->middleware('can:seat-pi.view')
             ->name('planets');
 
+        Route::post('/planets/{planetId}/launchpads/{pinId}', [PlanetController::class, 'saveLaunchpadNote'])
+            ->middleware('can:seat-pi.view')
+            ->name('planets.launchpads.save');
+
         Route::get('/templates', [PiTemplateController::class, 'index'])
             ->middleware('can:seat-pi.view')
             ->name('templates');
