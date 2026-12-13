@@ -98,9 +98,15 @@ present in the ESI planet layout. Expiring extractors within
 extractors are marked as expired. The plugin does not fabricate a countdown when
 ESI does not return an expiry timestamp.
 
-PI inventory and a full production ledger are not exposed by ESI. Stock counts
-and production/transfer movements must therefore be entered manually. The current
-extractor view reports product type IDs rather than localized product names.
+PI inventory and a full production ledger are not exposed by ESI. The planet
+layout can include stored `contents`, but ESI only recalculates PI data after the
+colony is viewed in the EVE client and caches the endpoint for up to 600 seconds.
+The plugin polls every 10 minutes, records when it last checked the layout and
+when it last observed a quantity change, and displays both timestamps. Polling
+cannot force EVE/ESI to generate fresher inventory data. Stock counts and
+production/transfer movements not returned by ESI must therefore be entered
+manually. The current extractor view reports product type IDs rather than
+localized product names.
 
 ## Configuration
 
