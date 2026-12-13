@@ -81,11 +81,13 @@ owner remain hidden until they can be enrolled.
 
 ## Automatic synchronization schedule
 
-SeAT's database-backed plugin scheduler runs `seat:pi:sync`, character
-enrollment (`seat:pi:enroll`) and PI market price refresh (`seat:pi:prices`)
-every 30 minutes (`*/30 * * * *`). All
-scheduled tasks disable overlapping runs. The SeAT scheduler/cron service must
-be running for these scheduled commands to execute.
+SeAT's database-backed plugin scheduler runs PI character enrollment
+(`seat:pi:enroll`) and colony synchronization (`seat:pi:sync`) every 10 minutes
+(`*/10 * * * *`). PI market prices (`seat:pi:prices`) refresh once per hour
+(`0 * * * *`). All scheduled tasks disable overlapping runs. The SeAT scheduler/
+cron service must be running for these scheduled commands to execute. The EVE SSO
+scope itself is not renewed by the scheduler; each character must authorize the
+`esi-planets.manage_planets.v1` scope in SeAT.
 
 ## Production and extractor information
 
