@@ -286,7 +286,8 @@
 
                     @if(count($processors))
                         @php
-                            // Sum recipe input demand as hourly rates; factories can use different cycle times.
+                            // Aggregate both production output and recipe input rates across all factories.
+                            $totalProductionPerHour = [];
                             $totalInputsPerHour = [];
                             foreach ($processors as $factoryPin) {
                                 $factorySchematicId = (int) ($factoryPin['_schematic_id'] ?? data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0)));
@@ -294,6 +295,11 @@
                                 $factoryCycleTime = (int) data_get($factorySchematic, 'cycle_time', 0);
                                 if ($factoryCycleTime <= 0) continue;
                                 foreach ((array) data_get($factorySchematic, 'types', []) as $recipeType) {
+                                    $recipeTypeId = (int) data_get($recipeType, 'type_id', 0);
+                                    $recipeQuantity = (int) data_get($recipeType, 'quantity', 0);
+                                    if (!(bool) data_get($recipeType, 'is_input', false) && $recipeTypeId > 0 && $recipeQuantity > 0) {
+                                        $totalProductionPerHour[$recipeTypeId] = ($totalProductionPerHour[$recipeTypeId] ?? 0) + ($recipeQuantity * 3600 / $factoryCycleTime);
+                                    }
                                     if ((bool) data_get($recipeType, 'is_input', false)) {
                                         $requiredTypeId = (int) data_get($recipeType, 'type_id', 0);
                                         $requiredQuantity = (int) data_get($recipeType, 'quantity', 0);
@@ -360,6 +366,15 @@
                                 <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No stored contents reported' }}</div>
                             </div>
                         @endforeach
+                        @if(count($totalProductionPerHour))
+                            <div class="pi-building-title">Total production per hour · all factories on this planet</div>
+                            @foreach($totalProductionPerHour as $producedTypeId => $producedQuantity)
+                                <div class="pi-building">
+                                    <div class="pi-building-name">{{ $typeNames[$producedTypeId] ?? 'Unknown product' }}</div>
+                                    <div class="pi-building-right"><strong>{{ number_format($producedQuantity, 2, ',', '.') }} units / hour</strong></div>
+                                </div>
+                            @endforeach
+                        @endif
                         @if(count($totalInputsPerHour))
                             <div class="pi-building-title">Total materials required per hour · all factories on this planet</div>
                             @foreach($totalInputsPerHour as $requiredTypeId => $requiredQuantity)
