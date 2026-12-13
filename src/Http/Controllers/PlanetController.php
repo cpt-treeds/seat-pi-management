@@ -148,7 +148,7 @@ class PlanetController extends Controller
                                 ? (float) data_get($payload, 'volume')
                                 : null,
                         ];
-                    } catch (\\Throwable $exception) {
+                    } catch (\Throwable $exception) {
                         return ['name' => null, 'volume' => null];
                     }
                 }
