@@ -127,21 +127,34 @@ class PlanetController extends Controller
         }
 
         $typeNames = [];
+        $typeVolumes = [];
         foreach (array_values(array_unique($typeIds)) as $typeId) {
-            $typeNames[$typeId] = Cache::remember(
-                'seat-pi.type-name.' . $typeId,
+            $typeInfo = Cache::remember(
+                'seat-pi.type-info.' . $typeId,
                 now()->addDays(30),
                 function () use ($typeId) {
                     try {
                         $response = Http::acceptJson()->timeout(4)
                             ->get("https://sde.evetech.net/tranquility/latest/types/{$typeId}.json");
 
-                        return $response->successful() ? data_get($response->json(), 'name.en') : null;
-                    } catch (\Throwable $exception) {
-                        return null;
+                        if (! $response->successful()) {
+                            return ['name' => null, 'volume' => null];
+                        }
+
+                        $payload = $response->json();
+                        return [
+                            'name' => data_get($payload, 'name.en'),
+                            'volume' => is_numeric(data_get($payload, 'volume'))
+                                ? (float) data_get($payload, 'volume')
+                                : null,
+                        ];
+                    } catch (\\Throwable $exception) {
+                        return ['name' => null, 'volume' => null];
                     }
                 }
             );
+            $typeNames[$typeId] = $typeInfo['name'] ?? null;
+            $typeVolumes[$typeId] = $typeInfo['volume'] ?? null;
         }
 
         $marketPrices = \EveScout\SeatPi\Models\MarketPrice::query()
@@ -162,6 +175,7 @@ class PlanetController extends Controller
             'marketPrices' => $marketPrices,
             'schematics' => $schematics,
             'typeNames' => $typeNames,
+            'typeVolumes' => $typeVolumes,
             'launchpadNotes' => $launchpadNotes,
         ]);
     }
