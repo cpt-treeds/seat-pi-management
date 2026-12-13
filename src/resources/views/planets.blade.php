@@ -410,12 +410,15 @@
                             $launchpadStock = [];
                             $launchpadValueTotal = 0.0;
                             $launchpadUnpricedUnits = 0;
+                            $launchpadVolumeTotal = 0.0;
                             foreach ($launchpads as $launchpad) {
                                 foreach ((array) data_get($launchpad, 'contents', []) as $storedItem) {
                                     $storedTypeId = (int) data_get($storedItem, 'type_id', 0);
                                     $storedQuantity = (int) data_get($storedItem, 'amount', data_get($storedItem, 'quantity', 0));
                                     if ($storedTypeId > 0 && $storedQuantity > 0) {
                                         $launchpadStock[$storedTypeId] = ($launchpadStock[$storedTypeId] ?? 0) + $storedQuantity;
+                                        $itemVolume = $typeVolumes[$storedTypeId] ?? null;
+                                        if ($itemVolume !== null && $itemVolume >= 0) $launchpadVolumeTotal += $storedQuantity * $itemVolume;
                                     }
                                 }
                             }
@@ -438,7 +441,7 @@
                         <div class="pi-building">
                             <div>
                                 <div class="pi-building-name">All launchpads combined</div>
-                                <div class="pi-building-info">{{ number_format(array_sum($launchpadStock)) }} units · {{ count($launchpadStock) }} product types across {{ count($launchpads) }} launchpads</div>
+                                <div class="pi-building-info">{{ number_format(array_sum($launchpadStock)) }} units · {{ count($launchpadStock) }} product types · {{ number_format($launchpadVolumeTotal, 2, ',', '.') }} / {{ number_format(count($launchpads) * 10000, 0, ',', '.') }} m³ used across {{ count($launchpads) }} launchpads</div>
                             </div>
                             <div class="pi-building-right"><strong>{{ number_format($launchpadValueTotal, 0, ',', '.') }} ISK</strong> estimated total</div>
                         </div>
@@ -447,10 +450,15 @@
                                 $launchpadContents = [];
                                 $thisLaunchpadValue = 0.0;
                                 $thisLaunchpadUnpriced = 0;
+                                $thisLaunchpadVolume = 0.0;
+                                $thisLaunchpadVolumeKnown = true;
                                 foreach ((array) data_get($pin, 'contents', []) as $item) {
                                     $itemTypeId = (int) data_get($item, 'type_id', 0);
                                     $itemQuantity = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
                                     if ($itemTypeId <= 0 || $itemQuantity <= 0) continue;
+                                    $itemVolume = $typeVolumes[$itemTypeId] ?? null;
+                                    if ($itemVolume !== null && $itemVolume >= 0) $thisLaunchpadVolume += $itemQuantity * $itemVolume;
+                                    else $thisLaunchpadVolumeKnown = false;
                                     $priceRow = $marketPrices->get($itemTypeId);
                                     $unitPrice = $priceRow ? ($priceRow->average_price ?: $priceRow->adjusted_price) : null;
                                     $lineValue = ($unitPrice !== null && (float) $unitPrice > 0) ? $itemQuantity * (float) $unitPrice : null;
@@ -490,7 +498,7 @@
                                         <div class="pi-building-info">No item quantities reported for this Launchpad by ESI</div>
                                     @endforelse
                                 </div>
-                                <div class="pi-building-right"><strong>{{ number_format($thisLaunchpadValue, 0, ',', '.') }} ISK</strong> estimated value</div>
+                                <div class="pi-building-right"><strong>{{ number_format($thisLaunchpadVolume, 2, ',', '.') }} / 10.000 m³</strong><div>{{ $thisLaunchpadVolumeKnown ? number_format(min(100, $thisLaunchpadVolume / 100), 1, ',', '.') . '% used' : 'Some item volumes unavailable' }}</div><strong>{{ number_format($thisLaunchpadValue, 0, ',', '.') }} ISK</strong> estimated value</div>
                                 <div style="width:100%;margin-top:8px;padding-top:8px;border-top:1px solid #263740">
                                     <details>
                                         <summary style="cursor:pointer;color:#8fbac4;font-size:11px">Edit launchpad purpose / description</summary>
