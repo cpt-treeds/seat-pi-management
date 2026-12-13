@@ -29,6 +29,19 @@ class CharacterSyncService
                 }
             }
 
+            $existingPlanet = Planet::query()
+                ->where('character_id', $character->character_id)
+                ->where('planet_id', $planetId)
+                ->first();
+
+            $previousContents = $this->normalizedContents($existingPlanet?->layout ?? []);
+            $currentContents = $this->normalizedContents($layout);
+            $contentsChangedAt = $existingPlanet?->contents_updated_at;
+
+            if ($previousContents !== $currentContents || $contentsChangedAt === null) {
+                $contentsChangedAt = now();
+            }
+
             Planet::updateOrCreate(
                 ['character_id' => $character->character_id, 'planet_id' => $planetId],
                 [
@@ -41,6 +54,7 @@ class CharacterSyncService
                     'num_pins' => $colony['num_pins'] ?? null,
                     'owner_id' => $colony['owner_id'] ?? $character->character_id,
                     'last_update' => now(),
+                    'contents_updated_at' => $contentsChangedAt,
                     'layout' => $layout,
                     'expires_at' => $this->extractExpiry($layout),
                 ]
@@ -53,6 +67,29 @@ class CharacterSyncService
         $character->forceFill(['last_synced_at' => now(), 'sync_error' => null])->save();
 
         return count($colonies);
+    }
+
+    /**
+     * Canonicalize ESI pin contents so pin/item ordering does not look like a stock change.
+     */
+    private function normalizedContents(array $layout): array
+    {
+        $contents = [];
+
+        foreach ((array) data_get($layout, 'pins', []) as $pin) {
+            $pinId = (int) data_get($pin, 'pin_id', 0);
+            foreach ((array) data_get($pin, 'contents', []) as $item) {
+                $typeId = (int) data_get($item, 'type_id', 0);
+                $amount = (int) data_get($item, 'amount', data_get($item, 'quantity', 0));
+                if ($typeId > 0) {
+                    $contents[] = ['pin_id' => $pinId, 'type_id' => $typeId, 'amount' => $amount];
+                }
+            }
+        }
+
+        usort($contents, fn ($a, $b) => [$a['pin_id'], $a['type_id'], $a['amount']] <=> [$b['pin_id'], $b['type_id'], $b['amount']]);
+
+        return $contents;
     }
 
     private function extractExpiry(array $layout): mixed
