@@ -218,7 +218,10 @@
                             </div>
                             <div class="pi-planet-meta"><i class="fa fa-map-marker"></i> {{ $planet->solar_system_name ?: 'Unknown System' }}{{ $planet->solar_system_id ? ' (' . $planet->solar_system_id . ')' : '' }} · Command Center level {{ $planet->upgrade_level ?? '—' }}</div>
                         </div>
-                        <div class="pi-planet-meta">Last Updated: {{ optional($planet->last_update)->diffForHumans() ?? 'Not synchronized yet' }}</div>
+                        <div class="pi-planet-meta">
+                            ESI checked: {{ optional($planet->last_update)->diffForHumans() ?? 'Not synchronized yet' }}
+                            · Quantity change last seen: {{ optional($planet->contents_updated_at)->diffForHumans() ?? 'Awaiting first inventory check' }}
+                        </div>
                     </div>
                     </summary>
                     <div class="pi-planet-body">
@@ -427,6 +430,11 @@
                             }
                         @endphp
                         <div class="pi-building-title"><i class="fa fa-rocket"></i> Launchpads · inventory and estimated value</div>
+                        <div class="pi-foot" style="padding:8px 0">
+                            Inventory last checked: {{ optional($planet->last_update)->format('d-m-Y H:i:s') ?? 'never' }}.
+                            Last observed quantity change: {{ optional($planet->contents_updated_at)->format('d-m-Y H:i:s') ?? 'not recorded' }}.
+                            ESI caches this endpoint for up to 10 minutes and only recalculates PI data after this colony is viewed in the EVE client.
+                        </div>
                         <div class="pi-building">
                             <div>
                                 <div class="pi-building-name">All launchpads combined</div>
