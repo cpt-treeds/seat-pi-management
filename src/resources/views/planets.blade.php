@@ -286,16 +286,19 @@
 
                     @if(count($processors))
                         @php
-                            $totalInputsPerCycle = [];
+                            // Sum recipe input demand as hourly rates; factories can use different cycle times.
+                            $totalInputsPerHour = [];
                             foreach ($processors as $factoryPin) {
                                 $factorySchematicId = (int) ($factoryPin['_schematic_id'] ?? data_get($factoryPin['_factory'], 'schematic_id', data_get($factoryPin, 'schematic_id', 0)));
                                 $factorySchematic = $schematics[$factorySchematicId] ?? null;
+                                $factoryCycleTime = (int) data_get($factorySchematic, 'cycle_time', 0);
+                                if ($factoryCycleTime <= 0) continue;
                                 foreach ((array) data_get($factorySchematic, 'types', []) as $recipeType) {
                                     if ((bool) data_get($recipeType, 'is_input', false)) {
                                         $requiredTypeId = (int) data_get($recipeType, 'type_id', 0);
                                         $requiredQuantity = (int) data_get($recipeType, 'quantity', 0);
                                         if ($requiredTypeId > 0 && $requiredQuantity > 0) {
-                                            $totalInputsPerCycle[$requiredTypeId] = ($totalInputsPerCycle[$requiredTypeId] ?? 0) + $requiredQuantity;
+                                            $totalInputsPerHour[$requiredTypeId] = ($totalInputsPerHour[$requiredTypeId] ?? 0) + ($requiredQuantity * 3600 / $factoryCycleTime);
                                         }
                                     }
                                 }
@@ -318,6 +321,8 @@
                                 $productTypeId = (int) data_get($productType, 'type_id', 0);
                                 $productName = $typeNames[$productTypeId] ?? 'Unknown product';
                                 $productQuantity = (int) data_get($productType, 'quantity', 0);
+                                $cycleTime = (int) data_get($schematic, 'cycle_time', 0);
+                                $productPerHour = $cycleTime > 0 ? ($productQuantity * 3600 / $cycleTime) : null;
                                 $inputMaterials = array_values(array_filter($recipeTypes, function ($recipeType) {
                                     return (bool) data_get($recipeType, 'is_input', false);
                                 }));
@@ -327,7 +332,10 @@
                                     <div class="pi-building-name" style="display:flex;align-items:center;gap:9px"><img class="pi-eve-icon sm" loading="lazy" src="https://images.evetech.net/types/{{ $pin['_type_id'] }}/icon?size=64" alt="" onerror="this.hidden=true"><span>{{ $pin['_display_name'] }}</span></div>
                                     @if($schematic)
                                         <div class="pi-building-info">
-                                            Makes: <strong>{{ $productName }}</strong> · {{ number_format($productQuantity) }} per cycle · cycle {{ number_format((int) data_get($schematic, 'cycle_time', 0) / 60) }} min
+                                            Makes: <strong>{{ $productName }}</strong> · {{ number_format($productQuantity) }} per cycle · cycle {{ $cycleTime > 0 ? number_format($cycleTime / 60) . ' min' : 'unknown' }}
+                                        </div>
+                                        <div class="pi-building-info">
+                                            Production rate: <strong>{{ $productPerHour !== null ? number_format($productPerHour, 2, ',', '.') . ' ' . $productName . ' / hour' : 'cycle time unavailable' }}</strong>
                                         </div>
                                         <div class="pi-building-info">
                                             Needs per cycle:
@@ -336,6 +344,15 @@
                                                 {{ number_format((int) data_get($material, 'quantity', 0)) }} × {{ $typeNames[(int) data_get($material, 'type_id', 0)] ?? 'Unknown material' }}
                                             @endforeach
                                         </div>
+                                        @if($cycleTime > 0 && count($inputMaterials))
+                                            <div class="pi-building-info">
+                                                Input per hour:
+                                                @foreach($inputMaterials as $material)
+                                                    @if(!$loop->first) · @endif
+                                                    {{ number_format((int) data_get($material, 'quantity', 0) * 3600 / $cycleTime, 2, ',', '.') }} × {{ $typeNames[(int) data_get($material, 'type_id', 0)] ?? 'Unknown material' }}
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     @else
                                         <div class="pi-building-info">Schematic {{ $schematicId ?: 'unknown' }} · recipe details unavailable</div>
                                     @endif
@@ -343,12 +360,12 @@
                                 <div class="pi-building-right">{{ count($contentSummary) ? implode(' · ', $contentSummary) : 'No stored contents reported' }}</div>
                             </div>
                         @endforeach
-                        @if(count($totalInputsPerCycle))
-                            <div class="pi-building-title">Total materials required per cycle · all factories on this planet</div>
-                            @foreach($totalInputsPerCycle as $requiredTypeId => $requiredQuantity)
+                        @if(count($totalInputsPerHour))
+                            <div class="pi-building-title">Total materials required per hour · all factories on this planet</div>
+                            @foreach($totalInputsPerHour as $requiredTypeId => $requiredQuantity)
                                 <div class="pi-building">
                                     <div class="pi-building-name">{{ $typeNames[$requiredTypeId] ?? 'Unknown material' }}</div>
-                                    <div class="pi-building-right"><strong>{{ number_format($requiredQuantity) }} units per cycle</strong></div>
+                                    <div class="pi-building-right"><strong>{{ number_format($requiredQuantity, 2, ',', '.') }} units / hour</strong></div>
                                 </div>
                             @endforeach
                         @endif
