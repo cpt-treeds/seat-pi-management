@@ -70,33 +70,60 @@ class PlanetController extends Controller
             }
         }
 
+        // Planetary recipes are static SDE data, not part of the ESI schematic response.
+        // Load the bundled catalog so product and input quantities are available offline.
+        $schematicCatalog = Cache::remember(
+            'seat-pi.schematic-catalog.v1',
+            now()->addDays(30),
+            function () {
+                $path = dirname(__DIR__, 2) . '/data/planet_schematics.json';
+                if (! is_file($path)) {
+                    return [];
+                }
+
+                $payload = json_decode((string) file_get_contents($path), true);
+                return is_array($payload['schematics'] ?? null) ? $payload['schematics'] : [];
+            }
+        );
+
+        $schematicRows = [];
+        foreach ($schematicCatalog as $schematicRow) {
+            $id = (int) ($schematicRow['schematicID'] ?? 0);
+            if ($id > 0) {
+                $schematicRows[$id] = $schematicRow;
+            }
+        }
+
         $schematics = [];
         foreach (array_values(array_unique($schematicIds)) as $schematicId) {
-            $schematics[$schematicId] = Cache::remember(
-                'seat-pi.schematic.' . $schematicId,
-                now()->addDays(30),
-                function () use ($schematicId) {
-                    try {
-                        $response = Http::acceptJson()
-                            ->timeout(5)
-                            ->withHeaders(['X-Compatibility-Date' => '2025-07-20'])
-                            ->get("https://esi.evetech.net/latest/universe/schematics/{$schematicId}/", [
-                                'datasource' => 'tranquility',
-                            ]);
-
-                        return $response->successful() ? $response->json() : null;
-                    } catch (\Throwable $exception) {
-                        return null;
-                    }
-                }
-            );
-
-            // ESI schematic responses expose all recipe entries in "types".
-            // is_input=true marks materials; false marks the produced item.
-            foreach ((array) data_get($schematics[$schematicId], 'types', []) as $recipeType) {
-                $recipeTypeId = (int) data_get($recipeType, 'type_id', 0);
-                if ($recipeTypeId > 0) $typeIds[] = $recipeTypeId;
+            $source = $schematicRows[$schematicId] ?? null;
+            if (! is_array($source)) {
+                $schematics[$schematicId] = null;
+                continue;
             }
+
+            $types = [];
+            foreach ((array) ($source['types'] ?? []) as $recipeType) {
+                $recipeTypeId = (int) ($recipeType['typeID'] ?? 0);
+                $quantity = (int) ($recipeType['quantity'] ?? 0);
+                if ($recipeTypeId <= 0 || $quantity <= 0) {
+                    continue;
+                }
+
+                $types[] = [
+                    'type_id' => $recipeTypeId,
+                    'is_input' => (bool) ($recipeType['isInput'] ?? false),
+                    'quantity' => $quantity,
+                ];
+                $typeIds[] = $recipeTypeId;
+            }
+
+            $schematics[$schematicId] = [
+                'schematic_id' => $schematicId,
+                'schematic_name' => $source['name'] ?? null,
+                'cycle_time' => (int) ($source['cycleTime'] ?? 0),
+                'types' => $types,
+            ];
         }
 
         $typeNames = [];
