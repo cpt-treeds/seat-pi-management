@@ -10,7 +10,7 @@ class Planet extends ExtensibleModel
 {
     protected $table = 'seat_pi_planets';
     protected $guarded = [];
-    protected $casts = ['layout' => 'array', 'last_update' => 'datetime', 'expires_at' => 'datetime', 'is_present' => 'boolean'];
+    protected $casts = ['layout' => 'array', 'last_update' => 'datetime', 'contents_updated_at' => 'datetime', 'expires_at' => 'datetime', 'is_present' => 'boolean'];
 
     public function character(): BelongsTo
     {
