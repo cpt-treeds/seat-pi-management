@@ -11,7 +11,7 @@ class PiScheduleSeeder extends AbstractScheduleSeeder
         return [
             [
                 'command' => 'seat:pi:enroll',
-                'expression' => '*/30 * * * *',
+                'expression' => '*/10 * * * *',
                 'allow_overlap' => false,
                 'allow_maintenance' => false,
                 'ping_before' => null,
@@ -19,7 +19,7 @@ class PiScheduleSeeder extends AbstractScheduleSeeder
             ],
             [
                 'command' => 'seat:pi:sync',
-                'expression' => '*/30 * * * *',
+                'expression' => '*/10 * * * *',
                 'allow_overlap' => false,
                 'allow_maintenance' => false,
                 'ping_before' => null,
@@ -27,7 +27,7 @@ class PiScheduleSeeder extends AbstractScheduleSeeder
             ],
             [
                 'command' => 'seat:pi:prices',
-                'expression' => '*/30 * * * *',
+                'expression' => '0 * * * *',
                 'allow_overlap' => false,
                 'allow_maintenance' => false,
                 'ping_before' => null,
